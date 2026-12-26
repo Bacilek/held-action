@@ -71,6 +71,8 @@ Poslední aktualizace: 2026-12-26.
 
 - Reel 03 (návrh, 11,5 s): `marketing/reel_03/`, spelly a ikony, čeká na posouzení.
 
+- Reel 04 (návrh, 7,8 s): `marketing/reel_04/`, AI nepřátel, čeká na posouzení.
+
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
 - Nízké překážky jsou neprůchozí; některé postavy je budou umět překonat (později).

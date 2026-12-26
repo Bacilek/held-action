@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #20222e; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Montserrat; color: #fff; }
+      .full, .full video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .full { top: 150px; }
+      .cap { position: absolute; left: 120px; width: 768px; text-align: center; font-family: "Archivo Black"; font-size: 72px; line-height: 1.12; z-index: 5;
+        text-shadow: 0 6px 0 #000, 0 0 24px rgba(0,0,0,.8), 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000; }
+      .red { color: #ff5a52; }
+      .gold { color: #e8c15a; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="7.75" data-width="1080" data-height="1920">
+      <div class="full"><video id="ai" class="clip" src="assets/ai.mp4" muted data-start="0" data-duration="7.75" data-track-index="0"></video></div>
+      <div id="c1" class="clip cap" style="top:260px" data-start="0.0" data-duration="2.6" data-track-index="3"><div class="in">new:<br>enemies <span class='red'>play back</span></div></div>
+      <div id="c2" class="clip cap" style="top:260px" data-start="2.6" data-duration="1.367" data-track-index="4"><div class="in">they close in</div></div>
+      <div id="c3" class="clip cap" style="top:260px" data-start="3.967" data-duration="2.833" data-track-index="5"><div class="in">and finish off<br><span class='red'>the wounded</span></div></div>
+      <div id="c4" class="clip cap" style="top:260px" data-start="6.8" data-duration="0.95" data-track-index="6"><div class="in"><span class='gold'>your move.</span></div></div>
+      <audio id="music" class="clip" src="assets/music.mp3" data-start="0" data-duration="7.75" data-volume="0.45" data-track-index="40"></audio>
+      <audio id="s0" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="0.0" data-duration="0.6" data-volume="0.6" data-track-index="20"></audio>
+      <audio id="s1" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="0.9" data-duration="0.9" data-volume="1.0" data-track-index="21"></audio>
+      <audio id="s2" class="clip" src="assets/sfx/click.mp3" data-start="3.367" data-duration="0.37" data-volume="1.0" data-track-index="22"></audio>
+      <audio id="s3" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="3.967" data-duration="1.1" data-volume="1.0" data-track-index="23"></audio>
+      <audio id="s4" class="clip" src="assets/sfx/pop.mp3" data-start="6.8" data-duration="0.5" data-volume="0.9" data-track-index="24"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      for (const [id, at] of [['c2', 2.6], ['c3', 3.967], ['c4', 6.8]]) {
+        tl.fromTo("#" + id + " .in", { scale: 0.55 }, { scale: 1, duration: 0.22, ease: "back.out(2.5)", immediateRender: false }, at);
+      }
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
