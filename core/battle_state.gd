@@ -54,6 +54,14 @@ func note(text: String = "") -> LogEntry:
 	return entry
 
 
+## Stojí na poli postavy ještě někdo živý?
+func shares_cell(unit: Unit) -> bool:
+	for other: Unit in units.values():
+		if other != unit and other.cell == unit.cell and not other.dead:
+			return true
+	return false
+
+
 func roll(sides: int) -> int:
 	return _rng.randi_range(1, sides)
 
@@ -305,7 +313,7 @@ func _can_react(reaction: Reaction) -> bool:
 func _perform(reaction: Reaction) -> void:
 	var reactor: Unit = get_unit(reaction.reactor_id)
 	reactor.reaction_available = false
-	if reaction.type == Reaction.Type.READY:
-		reactor.ready_attack = -1
+	# Bez reakce už Ready nemá čím spustit.
+	reactor.ready_attack = -1
 	AttackCommand.resolve(self, reactor, get_unit(reaction.target_id),
 		reactor.attacks[reaction.attack_index], Reaction.TYPE_NAMES[reaction.type] + ": ")

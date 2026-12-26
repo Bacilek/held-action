@@ -6,6 +6,8 @@ var unit_id: int
 var path: Array[Vector2i]
 var _next: int = 0
 var _left_checked: bool = false
+## Pole, která postava cestou opustila.
+var _left_cells: Array[Vector2i] = []
 
 
 func _init(moving_unit_id: int, cells: Array[Vector2i]) -> void:
@@ -42,6 +44,7 @@ func validate(state: BattleState) -> String:
 func step(state: BattleState) -> bool:
 	var unit: Unit = state.get_unit(unit_id)
 	if unit.is_down():
+		_fall_back(state, unit)
 		return true
 	var cell: Vector2i = path[_next]
 	if not _left_checked:
@@ -51,8 +54,15 @@ func step(state: BattleState) -> bool:
 			return false
 	var from: Vector2i = unit.cell
 	unit.movement_left -= state.enter_cost(unit, cell)
+	_left_cells.append(from)
 	unit.cell = cell
 	_left_checked = false
 	_next += 1
 	state.queue_ready_triggers(unit, from)
 	return _next >= path.size()
+
+
+## Kdo padne na obsazeném poli, skončí na posledním volném poli cesty.
+func _fall_back(state: BattleState, unit: Unit) -> void:
+	while not unit.dead and state.shares_cell(unit) and not _left_cells.is_empty():
+		unit.cell = _left_cells.pop_back()

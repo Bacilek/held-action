@@ -13,6 +13,10 @@ Hra: všechny remízy rozhodne náhoda (seedovaný generátor).
 Dostřel v polích = ft ze SRD / 10 (tedy polovina SRD). Platí i pro dosahy spellů, až přibudou.
 Dosah nablízko a pohyb se nekrátí. Násobič se možná později zvýší.
 
+## Pád na obsazeném poli (rozhodnutí autora)
+SRD: postavy můžou na poli skončit spolu a jedna dostane Prone.
+Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním volném poli své cesty.
+
 ## Nízké překážky a Ready
 - Nízká překážka je neprůchozí a dává half cover. Hned u útočníka se nepočítá, pokud neleží i u cíle.
 - Ready zatím umí jen útok a jediný spouštěč: nepřítel vstoupí na hlídané pole (oblast 3×3).

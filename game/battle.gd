@@ -169,6 +169,11 @@ func _animate_move() -> void:
 				STEP_SECONDS)
 		_path_left = _path_left.slice(reached + 1)
 		await tween.finished
+	var node: Node3D = _unit_nodes[_moving.id]
+	if not _state.is_paused() and not node.position.is_equal_approx(_to_world(_moving.cell)):
+		var back: Tween = create_tween()
+		back.tween_property(node, "position", _to_world(_moving.cell), STEP_SECONDS)
+		await back.finished
 	_busy = false
 	if not _state.is_paused():
 		_moving = null
@@ -189,8 +194,10 @@ func _disengage() -> void:
 
 
 func _toggle_ready() -> void:
+	if _busy:
+		return
 	var unit: Unit = _state.current_unit()
-	_choosing_area = not _choosing_area and not _busy and unit.action_available \
+	_choosing_area = not _choosing_area and unit.action_available \
 		and unit.reaction_available and _state.check_actor(unit.id).is_empty()
 	_refresh()
 
@@ -270,6 +277,7 @@ func _end_turn() -> void:
 
 func _do(command: Command) -> void:
 	if not _busy and _state.apply(command).is_empty():
+		_choosing_area = false
 		_refresh()
 
 
@@ -438,11 +446,14 @@ func _move_warnings(path: Array[Vector2i]) -> PackedStringArray:
 	var from: Vector2i = unit.cell
 	for cell: Vector2i in path:
 		for threat: Unit in _state.opportunity_threats(unit, from, cell):
+			if threat.reaction_modes[Reaction.Type.OPPORTUNITY] == Reaction.Mode.NEVER:
+				continue
 			var text: String = "Provokes opportunity attack: " + threat.display_name
 			if text not in warnings:
 				warnings.append(text)
 		for other: Unit in _state.units.values():
 			if other.team != unit.team and not other.is_down() and other.reaction_available \
+					and other.reaction_modes[Reaction.Type.READY] != Reaction.Mode.NEVER \
 					and _state.watches(other, cell) and not _state.watches(other, from):
 				var text: String = "Triggers readied attack: " + other.display_name
 				if text not in warnings:

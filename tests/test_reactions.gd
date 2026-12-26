@@ -136,3 +136,67 @@ func test_low_obstacle_blocks_movement_and_gives_half_cover() -> void:
 	assert_eq(preview.cover, LineOfSight.Cover.HALF)
 	assert_eq(AttackRules.preview(_state, _enemy, _hero, _hero.attacks[1]).cover,
 		LineOfSight.Cover.NONE, "překážka hned u útočníka nevadí")
+
+
+func test_falling_on_ally_returns_to_last_free_cell() -> void:
+	_mode(_enemy, Reaction.Mode.AUTO)
+	_hero.hp = 1
+	_hero.death_saves = true
+	_enemy.attacks[0].damage_bonus = 5
+	_hero.cell = Vector2i(1, 1)
+	_add(3, 0, Vector2i(2, 1))
+	_enemy.cell = Vector2i(3, 1)
+	_state.apply(MoveCommand.new(1, [Vector2i(2, 1), Vector2i(1, 0)]))
+	assert_true(_hero.is_down())
+	assert_eq(_hero.cell, Vector2i(1, 1))
+
+
+func test_ready_hit_on_ally_cell_returns_to_last_free_cell() -> void:
+	_enemy.cell = Vector2i(4, 1)
+	_mode(_enemy, Reaction.Mode.AUTO)
+	_hero.cell = Vector2i(0, 1)
+	_hero.hp = 1
+	_hero.death_saves = true
+	_enemy.attacks[0].damage_bonus = 5
+	_add(3, 0, Vector2i(3, 1))
+	_enemy.ready_attack = 0
+	_enemy.ready_centre = Vector2i(4, 1)
+	_state.apply(MoveCommand.new(1, [Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(3, 0)]))
+	assert_true(_hero.is_down())
+	assert_eq(_hero.cell, Vector2i(2, 1))
+
+
+func test_any_reaction_ends_ready() -> void:
+	assert_eq(_state.apply(ReadyCommand.new(1, 1, Vector2i(9, 2))), "")
+	_mode(_hero, Reaction.Mode.AUTO)
+	_state.apply(EndTurnCommand.new())
+	_state.apply(MoveCommand.new(2, [Vector2i(4, 2)]))
+	assert_false(_hero.reaction_available)
+	assert_eq(_hero.ready_attack, -1)
+
+
+func test_declined_ready_trigger_keeps_ready() -> void:
+	_enemy.cell = Vector2i(9, 2)
+	assert_eq(_state.apply(ReadyCommand.new(1, 1, Vector2i(6, 2))), "")
+	_state.apply(EndTurnCommand.new())
+	_state.apply(MoveCommand.new(2, [Vector2i(8, 2), Vector2i(7, 2)]))
+	assert_true(_state.is_paused())
+	_state.apply(ResolveReactionCommand.new(false))
+	assert_eq(_hero.ready_attack, 1)
+	assert_true(_hero.reaction_available)
+
+
+func test_set_reaction_mode() -> void:
+	assert_eq(_state.apply(SetReactionModeCommand.new(
+		2, Reaction.Type.OPPORTUNITY, Reaction.Mode.NEVER)), "")
+	assert_eq(_enemy.reaction_modes[Reaction.Type.OPPORTUNITY], Reaction.Mode.NEVER)
+	assert_eq(_enemy.reaction_modes[Reaction.Type.READY], Reaction.Mode.ASK)
+	assert_ne(_state.apply(SetReactionModeCommand.new(
+		99, Reaction.Type.READY, Reaction.Mode.AUTO)), "")
+
+
+func test_obstacle_next_to_both_gives_cover() -> void:
+	_enemy.cell = Vector2i(4, 2)
+	_state.grid.add_low(Vector2i(3, 2))
+	assert_eq(AttackRules.preview(_state, _hero, _enemy, _hero.attacks[1]).cover,
+		LineOfSight.Cover.HALF)

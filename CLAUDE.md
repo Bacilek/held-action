@@ -48,7 +48,8 @@ Poslední aktualizace: 2026-12-26.
 - Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). Autor ho zkouší.
 - Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 
 - Milník 4: line of sight a krytí (`core/line_of_sight.gd`), čára míření, postupné zprůhlednění zdí, barevné tečky dostřelu (zelená normal, oranžová long range), Javelin pro Fightera (aby šel long range na malé mapě vidět; munice se nepočítá). Autor ho zkouší.
-- Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. 59 testů prochází. Autor ho zatím neodehrál.
+- Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. Autor ho zatím neodehrál.
+- `/code-review` milníku 5: všech 6 nálezů opraveno, 65 testů prochází. Milníky 1–4 review neprošly.
 
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
@@ -80,6 +81,5 @@ Poslední aktualizace: 2026-12-26.
 
 **Další kroky**
 1. Autor odehraje milník 5 a pošle připomínky.
-2. Pustit `/code-review` (SPEC §11).
-3. Milník 6: čtyři classy a spelly (spelly přidávat po jednom, SPEC §4).
-4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+2. Milník 6: čtyři classy a spelly (spelly přidávat po jednom, SPEC §4).
+3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
