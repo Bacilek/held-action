@@ -1,5 +1,5 @@
 extends SceneTree
-## Záběry reelu 02 z aktuální hry: stejná scéna jako record_old.gd a skutečné HUD.
+## Záběry reelu 02 z aktuální hry: stejná scéna jako record_old.gd..
 
 var _view: SubViewport
 var _battle: Node3D
@@ -18,7 +18,6 @@ func _run() -> void:
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_view)
 	await _chase()
-	await _hud()
 	quit()
 
 
@@ -79,12 +78,22 @@ func _chase() -> void:
 		_battle._camera.h_offset = 0.0
 		_battle._refresh()
 		var node: Node3D = _battle._unit_nodes[foe.id]
+		# Vlastní nehybná kamera: hra při dotazu na reakci najíždí svou, to v záběru trhalo.
+		_battle._camera_pivot.position = _battle._grid_to_world(Vector2(2.5, 8.6))
+		_battle._camera.size = 10.0
+		await process_frame
+		var still: Camera3D = _battle._camera.duplicate()
+		_view.add_child(still)
+		still.global_transform = _battle._camera.global_transform
+		still.make_current()
 		var answered: int = -1
-		for frame: int in 135:
+		for frame: int in 165:
+			# Červený dosah pohybu před startem by jen bliknul.
+			_battle._highlights.visible = frame > 8
 			if frame == 8:
 				Engine.time_scale = 0.3
 				_battle._move(foe, path)
-			if _battle._state.is_paused() and answered < 0 and frame >= 100:
+			if _battle._state.is_paused() and answered < 0 and frame >= 120:
 				Engine.time_scale = 1.0
 				answered = frame
 				_battle._answer(true)
@@ -92,49 +101,11 @@ func _chase() -> void:
 				fall.tween_property(node, "rotation_degrees:z", 90.0, 0.25)
 				fall.tween_property(node, "position:y", 0.15, 0.25)
 			await process_frame
-			_battle._camera_pivot.position = _battle._grid_to_world(Vector2(2.5, 8.6))
-			_battle._camera.size = 10.0
 			if answered >= 0:
 				node.visible = true
 			await _save("chase", frame)
+		still.queue_free()
 		if foe.dead:
 			print("chase seed=%d answered=%d" % [seed_value, answered])
 			return
 	push_error("žádný seed nevyšel")
-
-
-func _stage_hud() -> void:
-	_place(_unit("Rogue"), Vector2i(9, 7))
-	_place(_unit("Skeleton 2"), Vector2i(11, 8))
-	_turn(_unit("Rogue"))
-
-
-## Skutečná obrazovka hry: útoky, log a tooltip se šancí na zásah.
-func _hud() -> void:
-	Engine.time_scale = 1.0
-	var hero: Unit
-	var foe: Unit
-	# Zkouška na čisto: vybere seed, se kterým útok zasáhne.
-	var chosen: int = 0
-	for seed_value: int in range(1, 60):
-		await _load(seed_value, Vector2i(1280, 720))
-		_stage_hud()
-		_battle._state.apply(AttackCommand.new(_unit("Rogue").id, _unit("Skeleton 2").id, 0))
-		if not _battle._state.log[-1].plain().contains("miss"):
-			chosen = seed_value
-			break
-	await _load(chosen, Vector2i(1280, 720))
-	_stage_hud()
-	hero = _unit("Rogue")
-	foe = _unit("Skeleton 2")
-	_battle._refresh()
-	for frame: int in 90:
-		if frame == 20:
-			_battle._do(AttackCommand.new(hero.id, foe.id, 0))
-		if frame == 2 or frame == 21:
-			_battle._update_aim(foe.cell)
-			# Tooltip do prázdného místa nad mapou, ať se dá čistě vyříznout.
-			_battle._hud.show_tooltip(_battle._tooltip_for(foe.cell), Vector2(602, 12))
-		await process_frame
-		await _save("hud", frame)
-	print("tooltip ", _battle._hud._tooltip.get_rect())

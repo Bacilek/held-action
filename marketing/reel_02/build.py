@@ -1,12 +1,11 @@
 """Sestaví index.html reelu 02 (pokrok). Spuštění z této složky: python build.py"""
 
-SPLIT, AMBUSH, COVER, HUD, DUR = 0.0, 4.5, 6.933, 10.1, 13.1
-PAUSE, HIT = 2.3, 100 / 30
-ZOOM = HUD + 0.8
-# Výřezy z obrazovky hry 1280x720: tooltip a combat log.
-OX, OY, OW, OH = 620, 30, 296, 80
-LX, LY, LW, LH = 952, 270, 264, 98
-OK, LK = 768 / OW, 768 / LW
+SPLIT, AMBUSH, COVER, TABLE, DUR = 0.0, 5.5, 7.933, 11.1, 17.6
+PAUSE, HIT = 2.3, 120 / 30
+# Srovnání po řádcích: (první verze, teď).
+ROWS = [("just walking", "attacks + HP"), ("no turns", "initiative + turns"),
+        ("walls = scenery", "walls = cover"), ("no info", "hit odds + log")]
+ROW_AT = [TABLE + 0.5 + 1.3 * k for k in range(len(ROWS))]
 
 
 def clip(ident, src, start, dur, extra=""):
@@ -20,30 +19,37 @@ def cap(ident, start, end, top, text, cls=""):
 
 
 CAPS = [
-    ("first", 0.0, AMBUSH, 295, "FIRST BUILD", "tag old"),
+    ("first", 0.0, AMBUSH, 240, "FIRST BUILD", "tag old"),
     ("now", 0.0, AMBUSH, 990, "NOW", "tag new"),
-    ("c1", HIT, AMBUSH, 385, "walks right past", "small"),
-    ("c2", PAUSE, HIT, 1080, "wait.", "gold"),
-    ("c3", HIT, AMBUSH, 1080, "not anymore.", "red"),
-    ("c4", AMBUSH, COVER, 330, "+ <span class='purple'>traps</span>", "big"),
-    ("c5", COVER, HUD, 330, "+ <span class='green'>cover</span>", "big"),
-    ("c6", HUD, HUD + 1.8, 360, "+ hit odds<br>&amp; combat log", ""),
-    ("c7", HUD + 1.8, DUR, 360, "what should<br>we add <em>next?</em>", ""),
+    ("c1", 1.3, AMBUSH, 325, "enemy just walks away", "small"),
+    ("c2", PAUSE, HIT, 1075, "it's leaving!<br><em>hit it?</em>", "mid"),
+    ("c3", HIT, AMBUSH, 1075, "free attack.", "mid red"),
+    ("c4", AMBUSH, COVER, 330, "new:<br><span class='purple'>set a trap</span>", "mid2"),
+    ("c5", COVER, TABLE, 330, "new:<br><span class='green'>walls = cover</span>", "mid2"),
+    ("head", TABLE, DUR, 330, "<span class='old'>first build</span><br>vs <span class='green'>now</span>", ""),
+    ("next", ROW_AT[-1] + 1.0, DUR, 1220, "what's <em>next?</em>", ""),
 ]
 SFX = [
     ("whoosh-short", 0.0, 0.6, 0.6), ("impact-bass-1", PAUSE, 1.0, 0.7), ("impact-bass-2", HIT - 0.05, 1.1, 1.0),
     ("whoosh-short", AMBUSH - 0.05, 0.6, 0.6), ("click", AMBUSH + 0.5, 0.37, 1.0),
     ("impact-bass-1", AMBUSH + 1.52, 0.9, 1.0), ("whoosh-short", COVER - 0.05, 0.6, 0.6),
     ("error", COVER + 0.1, 0.9, 0.5), ("ping", COVER + 1.7, 1.0, 0.6),
-    ("whoosh-short", HUD - 0.05, 0.6, 0.6), ("pop", HUD + 0.7, 0.5, 0.8), ("pop", HUD + 1.8, 0.5, 0.7),
-]
+    ("whoosh-short", TABLE - 0.05, 0.6, 0.6),
+] + [("pop", at, 0.5, 0.8) for at in ROW_AT]
 
 audio = "".join(
     f'      <audio id="s{k}" class="clip" src="assets/sfx/{f}.mp3" data-start="{round(s, 3)}" '
     f'data-duration="{round(min(d, DUR - s), 3)}" data-volume="{v}" data-track-index="{10 + k}"></audio>\n'
     for k, (f, s, d, v) in enumerate(SFX))
 text = "".join(cap(*c) for c in CAPS)
-pops = [[c[0], round(c[1], 3)] for c in CAPS if c[1] > 0]
+rows = "".join(
+    f'      <div id="r{k}" class="clip row" style="top:{540 + 165 * k}px" data-start="{round(at, 3)}" '
+    f'data-duration="{round(DUR - at, 3)}" data-track-index="{30 + k}"><div class="in"><div class="was">{a}</div>'
+    f'<div class="is">{b}</div></div></div>\n'
+    for k, ((a, b), at) in enumerate(zip(ROWS, ROW_AT)))
+audio_music = (f'      <audio id="music" class="clip" src="assets/music.mp3" data-start="0" data-duration="{DUR}" '
+               f'data-volume="0.45" data-track-index="40"></audio>\n')
+pops = [[c[0], round(c[1], 3)] for c in CAPS if c[1] > 0] + [[f"r{k}", round(at, 3)] for k, at in enumerate(ROW_AT)]
 
 html = f"""<!doctype html>
 <html lang="en">
@@ -57,27 +63,25 @@ html = f"""<!doctype html>
       #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Montserrat; color: #fff; }}
       .half {{ position: absolute; left: 0; width: 1080px; height: 960px; overflow: hidden; }}
       .half video {{ position: absolute; left: 0; width: 1080px; height: 1920px; }}
-      #top video {{ top: -220px; }}
+      #top video {{ top: -150px; }}
       #bottom video {{ top: -330px; }}
       #top {{ top: 0; }}
       #bottom {{ top: 960px; }}
       #divider {{ position: absolute; left: 0; top: 955px; width: 1080px; height: 10px; background: #e8c15a; z-index: 3; }}
       .full, .full video {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }}
-      #screen {{ position: absolute; left: 0; top: 640px; width: 1080px; height: 608px; }}
-      #screen video {{ position: absolute; left: 0; top: 0; width: 1080px; height: 608px; }}
-      .zoom {{ position: absolute; left: 120px; width: 768px; overflow: hidden; border: 5px solid #e8c15a; border-radius: 20px; box-sizing: content-box; margin: -5px; }}
-      .zoom video {{ position: absolute; }}
-      #odds {{ top: 620px; height: {round(OH * OK)}px; }}
-      #odds video {{ left: {round(-OX * OK)}px; top: {round(-OY * OK)}px; width: {round(1280 * OK)}px; height: {round(720 * OK)}px; }}
-      #logzoom {{ top: 880px; height: {round(LH * LK)}px; }}
-      #logzoom video {{ left: {round(-LX * LK)}px; top: {round(-LY * LK)}px; width: {round(1280 * LK)}px; height: {round(720 * LK)}px; }}
+      #dim {{ position: absolute; inset: 0; background: rgba(12,12,24,.82); z-index: 2; }}
+      .row {{ position: absolute; left: 120px; width: 768px; height: 150px; z-index: 4; text-align: center; }}
+      .was {{ font-weight: 700; font-size: 40px; color: #b9bbc9; text-decoration: line-through; }}
+      .is {{ font-family: "Archivo Black"; font-size: 58px; color: #9ee686; }}
       .cap {{ position: absolute; left: 120px; width: 768px; text-align: center; font-family: "Archivo Black"; font-size: 76px; line-height: 1.08; z-index: 5;
         text-shadow: 0 6px 0 #000, 0 0 24px rgba(0,0,0,.8), 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000; }}
       .cap em {{ font-style: normal; color: #e8c15a; }}
       .tag {{ font-size: 62px; }}
       .old {{ color: #b9bbc9; }}
       .new {{ color: #9ee686; }}
-      .small {{ font-size: 46px; }}
+      .small {{ font-size: 50px; }}
+      .mid {{ font-size: 64px; }}
+      .mid2 {{ font-size: 80px; }}
       .big {{ font-size: 120px; }}
       .gold {{ color: #e8c15a; }}
       .red {{ color: #ff5a52; }}
@@ -93,13 +97,11 @@ html = f"""<!doctype html>
       <div class="half" id="bottom">{clip("chase", "chase", SPLIT, AMBUSH)}</div>
       <div id="divider" class="clip" data-start="0" data-duration="{AMBUSH}" data-track-index="1"></div>
       <div class="full" id="ambush-shot">{clip("ambush", "ambush", AMBUSH, COVER - AMBUSH)}</div>
-      <div class="full" id="cover-shot">{clip("cover", "cover", COVER, HUD - COVER)}</div>
-      <div id="screen">{clip("hud", "hud", HUD, ZOOM - HUD)}</div>
-      <div class="zoom" id="odds">{clip("hud-odds", "hud", ZOOM, DUR - ZOOM).replace('data-duration', 'data-media-start="0.8" data-duration')}</div>
-      <div class="zoom" id="logzoom">{clip("hud-log", "hud", ZOOM, DUR - ZOOM, 2).replace('data-duration', 'data-media-start="0.8" data-duration')}</div>
-{text.replace('id="first" class="clip', 'id="tag-first" class="clip').replace('id="now" class="clip', 'id="tag-now" class="clip')}      <p id="mark" class="clip" data-start="{round(ZOOM, 3)}" data-duration="{round(DUR - ZOOM, 3)}" data-track-index="4">Held Action · work in progress</p>
-      <div id="flash" class="clip" data-start="0" data-duration="{DUR}" data-track-index="5" data-layout-allow-overlap></div>
-{audio}    </div>
+      <div class="full" id="cover-shot">{clip("cover", "cover", COVER, TABLE - COVER)}</div>
+      <div class="full" id="table-bg">{clip("wide", "wide", TABLE, DUR - TABLE).replace("muted", 'muted data-playback-rate="0.5"')}</div>
+      <div id="dim" class="clip" data-start="{TABLE}" data-duration="{round(DUR - TABLE, 3)}" data-track-index="2"></div>
+{text.replace('id="first" class="clip', 'id="tag-first" class="clip').replace('id="now" class="clip', 'id="tag-now" class="clip')}{rows}      <div id="flash" class="clip" data-start="0" data-duration="{DUR}" data-track-index="5" data-layout-allow-overlap></div>
+{audio}{audio_music}    </div>
     <script>
       const tl = gsap.timeline({{ paused: true }});
       for (const [id, at] of {pops}) {{
@@ -108,14 +110,12 @@ html = f"""<!doctype html>
       for (const [id, at] of [["ambush", {AMBUSH}], ["cover", {COVER}]]) {{
         tl.fromTo("#" + id + "-shot", {{ scale: 1.14 }}, {{ scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }}, at);
       }}
-      for (const [id, at] of [["bottom", {round(HIT, 3)}], ["ambush-shot", {round(AMBUSH + 1.567, 3)}]]) {{
+      for (const [id, at] of [["ambush-shot", {round(AMBUSH + 1.567, 3)}]]) {{
         tl.fromTo("#flash", {{ opacity: 0.7 }}, {{ opacity: 0, duration: 0.22, immediateRender: false }}, at);
         tl.fromTo("#" + id, {{ x: 34 }}, {{ x: 0, duration: 0.45, ease: "elastic.out(1.2, 0.25)", immediateRender: false }}, at);
       }}
-      for (const id of ["odds", "logzoom"]) {{
-        tl.fromTo("#" + id, {{ opacity: 0 }}, {{ opacity: 0, duration: 0.01, immediateRender: true }}, 0);
-        tl.fromTo("#" + id, {{ scale: 0.6, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }}, {round(ZOOM, 3)});
-      }}
+      // Zásah ve srovnání jen blikne, bez otřesu záběru.
+      tl.fromTo("#flash", {{ opacity: 0.45 }}, {{ opacity: 0, duration: 0.2, immediateRender: false }}, {round(HIT, 3)});
       window.__timelines["main"] = tl;
       tl.seek(0);
     </script>

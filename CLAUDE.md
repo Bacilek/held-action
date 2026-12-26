@@ -53,8 +53,8 @@ Poslední aktualizace: 2026-12-26.
 
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
-- Reel 02 (pokrok, 13,1 s): `marketing/reel_02/`, čeká na posouzení.
-- U reelů: anglicky, jen hra, titulky a efekty, bez obličeje; TTS jen kdyby neznělo roboticky; hudbu přidá autor v Instagramu. Název „Held Action“. Nikdy „D&D“ ani „XCOM“.
+- Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.
+- U reelů: anglicky, jen hra, titulky a efekty, bez obličeje; TTS jen kdyby neznělo roboticky; hudba CC0 přímo ve videu. Název „Held Action“. Nikdy „D&D“ ani „XCOM“.
 - Reel 01 (teaser, 12,8 s): `marketing/reel_01/` (postup v jeho `README.md`), video v `renders/` je jen lokální. Čeká na autorovo posouzení.
 
 **Rozhodnuto**

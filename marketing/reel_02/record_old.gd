@@ -39,7 +39,7 @@ func _run() -> void:
 	var path: Array[Vector2i] = []
 	for x in range(5, -1, -1):
 		path.append(Vector2i(x, 9))
-	for frame in 135:
+	for frame in 165:
 		if frame == 8:
 			Engine.time_scale = 0.3
 			battle._move(foe, path)
