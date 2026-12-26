@@ -3,8 +3,8 @@
 Pravidla hry bez scén, UI a grafiky. Testy v `tests/`.
 
 - Stav mění jen `BattleState.apply(command)`. Nový příkaz dědí z `Command` v `commands/`.
-- `Command.step()` provede jeden krok, mezi kroky se v milníku 5 vloží reakce. `apply` ověřuje jen předem, takže po reakci bude potřeba zbytek cesty ověřit znovu.
-- `Grid` zná zdi a těžký terén, obsazenost a spojence řeší `BattleState.enter_cost`.
+- `Command.step()` provede jeden krok. Reakce se řadí přes `BattleState.queue_*` a `apply` je vyřeší mezi kroky; v režimu Ask zůstane příkaz rozpracovaný do `ResolveReactionCommand`. Příkaz musí po reakci sám zkontrolovat, že postava ještě stojí.
+- `Grid` zná zdi, nízké překážky a těžký terén, obsazenost a spojence řeší `BattleState.enter_cost`.
 - Zatím chybí: Incapacitated a velikosti při průchodu postavami.
 - Náhoda jen přes `BattleState.roll()` / `roll_d20()` (seed v konstruktoru).
 - Pohyb a akce nejdřív volají `BattleState.check_actor()`. Začátek tahu a death save řeší `BattleState.advance_turn()`.

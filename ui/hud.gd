@@ -9,6 +9,10 @@ signal stand_up_pressed
 signal end_turn_pressed
 signal attack_selected(index: int)
 signal restart_pressed
+signal disengage_pressed
+signal ready_pressed
+signal reaction_answered(use_reaction: bool)
+signal reaction_mode_cycled(type: Reaction.Type)
 
 const HELP: String = "LMB move / attack, Q/E or middle drag to rotate, mouse wheel zoom"
 const PANEL_WIDTH: float = 320.0
@@ -24,6 +28,11 @@ var _dodge := Button.new()
 var _stand_up := Button.new()
 var _end_turn := Button.new()
 var _restart := Button.new()
+var _disengage := Button.new()
+var _ready_action := Button.new()
+var _modes: Array[Button] = [Button.new(), Button.new()]
+var _prompt := PanelContainer.new()
+var _prompt_label := Label.new()
 var _tooltip := PanelContainer.new()
 var _tooltip_text := Label.new()
 
@@ -57,11 +66,43 @@ func _ready() -> void:
 	buttons.add_child(_attacks)
 	_setup(_dash, "Dash (F)", dash_pressed)
 	_setup(_dodge, "Dodge (G)", dodge_pressed)
+	_setup(_disengage, "Disengage (V)", disengage_pressed)
+	_setup(_ready_action, "Ready (C)", ready_pressed)
 	_setup(_stand_up, "Stand up (T)", stand_up_pressed)
 	_setup(_end_turn, "End turn (Space)", end_turn_pressed)
 	_setup(_restart, "New battle (R)", restart_pressed)
-	for button: Button in [_dash, _dodge, _stand_up, _end_turn, _restart]:
+	for button: Button in [_dash, _dodge, _disengage, _ready_action, _stand_up, _end_turn, _restart]:
 		buttons.add_child(button)
+	var modes := HBoxContainer.new()
+	bottom.add_child(modes)
+	var modes_title := Label.new()
+	modes_title.text = "Reactions:"
+	modes.add_child(modes_title)
+	for type: int in _modes.size():
+		_modes[type].focus_mode = Control.FOCUS_NONE
+		_modes[type].pressed.connect(reaction_mode_cycled.emit.bind(type))
+		modes.add_child(_modes[type])
+
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# Vlevo od středu, ať nepřekrývá iniciativu a log.
+	_prompt.offset_left = -PANEL_WIDTH / 2.0
+	_prompt.offset_right = -PANEL_WIDTH / 2.0
+	_prompt.offset_top = 24.0
+	_prompt.visible = false
+	add_child(_prompt)
+	var rows := VBoxContainer.new()
+	_prompt.add_child(rows)
+	rows.add_child(_prompt_label)
+	var answers := HBoxContainer.new()
+	answers.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(answers)
+	for use: bool in [true, false]:
+		var button := Button.new()
+		button.text = "Yes (Y)" if use else "No (N)"
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(reaction_answered.emit.bind(use))
+		answers.add_child(button)
 
 	_log_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_log_panel.offset_left = -PANEL_WIDTH - 12.0
@@ -75,6 +116,7 @@ func _ready() -> void:
 	style.set_corner_radius_all(6)
 	style.set_content_margin_all(10)
 	_log_panel.add_theme_stylebox_override("panel", style)
+	_prompt.add_theme_stylebox_override("panel", style)
 	add_child(_log_panel)
 	var column := VBoxContainer.new()
 	_log_panel.add_child(column)
@@ -120,8 +162,14 @@ func show_state(state: BattleState, attack_index: int) -> void:
 
 	_dash.disabled = not active or not unit.action_available
 	_dodge.disabled = _dash.disabled
+	_disengage.disabled = _dash.disabled
+	_ready_action.disabled = _dash.disabled or not unit.reaction_available
+	for type: int in _modes.size():
+		_modes[type].text = "%s: %s" % [Reaction.TYPE_NAMES[type],
+			Reaction.MODE_NAMES[unit.reaction_modes[type]]]
+		_modes[type].disabled = state.is_paused()
 	_stand_up.visible = active and unit.prone
-	_end_turn.disabled = winner >= 0
+	_end_turn.disabled = winner >= 0 or state.is_paused()
 	_restart.visible = winner >= 0
 	# Jen při nových záznamech, ať se neztratí odrolování zpátky.
 	if state.log.size() != _logged:
@@ -161,6 +209,13 @@ static func _bbcode(entry: LogEntry) -> String:
 		else:
 			result += "[hint=%s][color=#e8c15a]%s[/color][/hint]" % [part[1], part[0]]
 	return result
+
+
+## Prázdný text dotaz schová.
+func show_prompt(text: String) -> void:
+	_prompt.visible = not text.is_empty()
+	_prompt_label.text = text
+	_prompt.reset_size()
 
 
 ## Prázdný text tooltip schová.

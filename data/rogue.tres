@@ -10,8 +10,8 @@ to_hit = 7
 damage_bonus = 4
 damage_type = "Piercing"
 ranged = true
-normal_range = 16
-long_range = 64
+normal_range_ft = 80
+long_range_ft = 320
 
 [sub_resource type="Resource" id="Resource_miner"]
 script = ExtResource("1_yu1u1")

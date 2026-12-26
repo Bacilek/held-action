@@ -32,8 +32,8 @@ func _attack(to_hit: int, ranged: bool = false) -> AttackData:
 	attack.damage_bonus = 2
 	attack.damage_type = "Slashing"
 	attack.ranged = ranged
-	attack.normal_range = 4 if ranged else 1
-	attack.long_range = 8 if ranged else 0
+	attack.normal_range_ft = 40 if ranged else 5
+	attack.long_range_ft = 80 if ranged else 0
 	return attack
 
 

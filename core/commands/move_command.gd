@@ -5,6 +5,7 @@ extends Command
 var unit_id: int
 var path: Array[Vector2i]
 var _next: int = 0
+var _left_checked: bool = false
 
 
 func _init(moving_unit_id: int, cells: Array[Vector2i]) -> void:
@@ -37,10 +38,21 @@ func validate(state: BattleState) -> String:
 	return ""
 
 
+## Před opuštěním pole se řeší opportunity attack, po vstupu Ready.
 func step(state: BattleState) -> bool:
 	var unit: Unit = state.get_unit(unit_id)
+	if unit.is_down():
+		return true
 	var cell: Vector2i = path[_next]
+	if not _left_checked:
+		_left_checked = true
+		state.queue_opportunity_attacks(unit, cell)
+		if state.has_queued_reactions():
+			return false
+	var from: Vector2i = unit.cell
 	unit.movement_left -= state.enter_cost(unit, cell)
 	unit.cell = cell
+	_left_checked = false
 	_next += 1
+	state.queue_ready_triggers(unit, from)
 	return _next >= path.size()

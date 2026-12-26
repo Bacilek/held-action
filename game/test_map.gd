@@ -1,18 +1,18 @@
 class_name TestMap
 extends RefCounted
 ## Zkušební mapa. Později ji nahradí data v data/.
-## . volné, # zeď, ~ těžký terén, H hrdina, E nepřítel
+## . volné, # zeď, o nízká překážka, ~ těžký terén, H hrdina, E nepřítel
 
 const ROWS: Array[String] = [
 	"..............",
 	".H....#.....E.",
 	".H....#...##..",
-	"......#.......",
-	"...##....~~...",
+	"...o..#....o..",
+	"...##...o~~...",
 	"...#.....~~.E.",
-	"......#.......",
+	"....o.#....o..",
 	".H....###...E.",
-	".H..........E.",
+	".H....o.....E.",
 	"..............",
 ]
 const HEROES: Array[UnitStats] = [
@@ -40,6 +40,8 @@ static func create(rng_seed: int = 0) -> BattleState:
 					grid.add_wall(cell)
 				"~":
 					grid.add_difficult(cell)
+				"o":
+					grid.add_low(cell)
 				"H":
 					_add_unit(state, next_id, HEROES[heroes], HERO_TEAM, cell,
 						HEROES[heroes].display_name)
@@ -57,4 +59,8 @@ static func _add_unit(state: BattleState, id: int, stats: UnitStats, team: int, 
 		unit_name: String) -> void:
 	var unit := Unit.new(id, unit_name, team, cell, stats.speed)
 	unit.apply_stats(stats)
+	if team == ENEMY_TEAM:
+		# Nepřátele zatím ovládá hráč, ať se na každou reakci neptá.
+		for type: Reaction.Type in unit.reaction_modes:
+			unit.reaction_modes[type] = Reaction.Mode.AUTO
 	state.add_unit(unit)

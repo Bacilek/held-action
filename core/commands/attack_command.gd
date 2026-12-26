@@ -35,10 +35,15 @@ func validate(state: BattleState) -> String:
 
 func step(state: BattleState) -> bool:
 	var unit: Unit = state.get_unit(unit_id)
-	var target: Unit = state.get_unit(target_id)
-	var attack: AttackData = unit.attacks[attack_index]
-	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 	unit.action_available = false
+	resolve(state, unit, state.get_unit(target_id), unit.attacks[attack_index])
+	return true
+
+
+## Hod na zásah a poškození. Používá ho Attack i reakce.
+static func resolve(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
+		label: String = "") -> void:
+	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 
 	var natural: int = state.roll_d20()
 	var roll_text: String = "d20: %d" % natural
@@ -51,8 +56,8 @@ func step(state: BattleState) -> bool:
 			natural, second]
 		natural = maxi(natural, second) if preview.mode > 0 else mini(natural, second)
 		roll_text += " -> %d" % natural
-	var entry: LogEntry = state.note("%s attacks %s (%s)\nAttack " % [
-		unit.display_name, target.display_name, attack.display_name])
+	var entry: LogEntry = state.note("%s%s attacks %s (%s)\nAttack " % [
+		label, unit.display_name, target.display_name, attack.display_name])
 	entry.add_value(natural + attack.to_hit, "%s\n%+d attack bonus" % [roll_text, attack.to_hit])
 	var cover_text: String = ""
 	if preview.cover != LineOfSight.Cover.NONE:
@@ -60,7 +65,7 @@ func step(state: BattleState) -> bool:
 	entry.add(" vs AC %d%s: " % [preview.target_ac, cover_text])
 	if not AttackRules.is_hit(natural, attack.to_hit, preview.target_ac):
 		entry.add("miss")
-		return true
+		return
 
 	var critical: bool = natural == 20 or preview.auto_crit
 	var dice: int = attack.dice_count * (2 if critical else 1)
@@ -84,4 +89,3 @@ func step(state: BattleState) -> bool:
 	entry.add("CRITICAL HIT" if critical else "hit").add("\nDamage ")
 	entry.add_value(damage, breakdown).add(" " + attack.damage_type)
 	state.damage(target, damage, critical)
-	return true

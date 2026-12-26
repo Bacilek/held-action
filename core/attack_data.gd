@@ -9,7 +9,25 @@ extends Resource
 @export var damage_bonus: int
 @export var damage_type: String
 @export var ranged: bool
-## U útoku nablízko dosah, u střelby normal range.
-@export var normal_range: int = 1
+## Hodnoty jako v SRD, ve stopách. U útoku nablízko dosah, u střelby normal range.
+@export var normal_range_ft: int = 5
 ## 0 = útok nemá long range.
-@export var long_range: int
+@export var long_range_ft: int
+
+
+## Dostřel v polích. Střelba je oproti SRD zkrácená (ft / 10), dosah nablízko ne.
+func normal_squares() -> int:
+	return _squares(normal_range_ft)
+
+
+func long_squares() -> int:
+	return _squares(long_range_ft)
+
+
+func max_squares() -> int:
+	return maxi(normal_squares(), long_squares())
+
+
+func _squares(feet: int) -> int:
+	@warning_ignore("integer_division")
+	return feet / (10 if ranged else 5)

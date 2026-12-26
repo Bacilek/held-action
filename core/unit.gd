@@ -31,6 +31,15 @@ var stable: bool = false
 var dead: bool = false
 var prone: bool = false
 var dodging: bool = false
+var disengaged: bool = false
+## Index útoku drženého přes Ready, -1 = nic.
+var ready_attack: int = -1
+var ready_centre: Vector2i
+## Reaction.Type -> Reaction.Mode
+var reaction_modes: Dictionary = {
+	Reaction.Type.OPPORTUNITY: Reaction.Mode.ASK,
+	Reaction.Type.READY: Reaction.Mode.ASK,
+}
 
 
 func _init(unit_id: int, unit_name: String, unit_team: int, start: Vector2i,
@@ -50,6 +59,8 @@ func start_turn() -> void:
 	bonus_action_available = true
 	reaction_available = true
 	dodging = false
+	disengaged = false
+	ready_attack = -1
 
 
 func apply_stats(stats: UnitStats) -> void:
@@ -64,6 +75,14 @@ func apply_stats(stats: UnitStats) -> void:
 	vulnerabilities = stats.vulnerabilities
 	immunities = stats.immunities
 	attacks = stats.attacks
+
+
+## Index prvního útoku nablízko, nebo -1.
+func melee_attack() -> int:
+	for i: int in attacks.size():
+		if not attacks[i].ranged:
+			return i
+	return -1
 
 
 ## Na 0 HP (nebo mrtvá). Na 0 HP má postava Unconscious, tedy i Incapacitated.

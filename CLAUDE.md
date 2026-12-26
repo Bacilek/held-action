@@ -47,9 +47,13 @@ Poslední aktualizace: 2026-12-26.
 - Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. Autor ho vyzkoušel (2026-12-26). Nepřátele zatím ovládá hráč (AI je milník 7).
 - Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). Autor ho zkouší.
 - Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 
-- Milník 4: line of sight a krytí (`core/line_of_sight.gd`), čára míření, postupné zprůhlednění zdí, barevné tečky dostřelu (zelená normal, oranžová long range), Javelin pro Fightera (aby šel long range na malé mapě vidět; munice se nepočítá). 48 testů prochází. Autor ho zatím neodehrál.
+- Milník 4: line of sight a krytí (`core/line_of_sight.gd`), čára míření, postupné zprůhlednění zdí, barevné tečky dostřelu (zelená normal, oranžová long range), Javelin pro Fightera (aby šel long range na malé mapě vidět; munice se nepočítá). Autor ho zkouší.
+- Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. 59 testů prochází. Autor ho zatím neodehrál.
 
 **Rozhodnuto**
+- Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
+- Nízké překážky jsou neprůchozí; některé postavy je budou umět překonat (později).
+- Ready hlídá vybranou oblast 3×3.
 - Hra je celá anglicky.
 - Remízy v iniciativě rozhoduje náhoda (seedovaná).
 - Log ukazuje součty, rozpis hodů až po najetí.
@@ -68,15 +72,14 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- Disengage (přijde s reakcemi).
 - Staty hrdinů v `data/` jsou dočasné (level 5, spočítané ze zbraní a zbrojí v SRD, bez class features a species), dokud nebudou předpřipravené postavy.
-- Na mapě nejsou nízké překážky (half/three-quarters vzniká jen z rohů zdí a postav).
+- Ready s jinými spouštěči a odpověďmi (pohyb, spell). Mapa je jen testovací místnost.
 - Způsob určení krytí a zjednodušení jsou v `docs/DEVIATIONS.md`, nápady na později (rozbitelný terén) v `docs/IDEAS.md`.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milník 4 a pošle připomínky.
+1. Autor odehraje milník 5 a pošle připomínky.
 2. Pustit `/code-review` (SPEC §11).
-3. Milník 5: reakce a Ready (opportunity attack, Disengage).
+3. Milník 6: čtyři classy a spelly (spelly přidávat po jednom, SPEC §4).
 4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

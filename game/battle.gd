@@ -7,6 +7,7 @@ const FADE_PER_SECOND: float = 5.0
 const NORMAL_COLOR := Color("#8fd47a")
 const DISADVANTAGE_COLOR := Color("#f0922e")
 const BLOCKED_COLOR := Color("#e0413f")
+const READY_COLOR := Color("#b47bea")
 const TEAM_COLORS: Array[Color] = [Color("#3d7bc4"), Color("#b4383a")]
 
 var _state: BattleState
@@ -20,6 +21,13 @@ var _walls: Array[Array] = []
 var _cursor: MeshInstance3D
 var _aim: Node3D
 var _aim_key: Array = []
+## Vybírá se oblast pro Ready.
+var _choosing_area: bool = false
+var _area_preview: Node3D
+var _moving: Unit
+## Pole cesty, která ještě nebyla odanimovaná.
+var _path_left: Array[Vector2i] = []
+var _zoom_before_focus: float = 0.0
 
 var _camera_pivot: Node3D
 var _camera: Camera3D
@@ -45,12 +53,18 @@ func _ready() -> void:
 	_hud.stand_up_pressed.connect(_stand_up)
 	_hud.attack_selected.connect(_select_attack)
 	_hud.restart_pressed.connect(_restart)
+	_hud.disengage_pressed.connect(_disengage)
+	_hud.ready_pressed.connect(_toggle_ready)
+	_hud.reaction_answered.connect(_answer)
+	_hud.reaction_mode_cycled.connect(_cycle_mode)
 	_hud.end_turn_pressed.connect(_end_turn)
 	add_child(_hud)
 	_state.apply(StartBattleCommand.new())
 	_cursor = _add_box(self, Vector3.ZERO, Vector3(0.96, 0.03, 0.96), Color(1, 1, 1, 0.25))
 	_aim = Node3D.new()
 	add_child(_aim)
+	_area_preview = Node3D.new()
+	add_child(_area_preview)
 	_refresh()
 	if capturing:
 		_capture(args[1])
@@ -61,8 +75,9 @@ func _process(delta: float) -> void:
 	var on_map: bool = not _hud.is_over_panel(mouse)
 	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
 	_fade_walls(mouse, on_map, delta)
-	_update_aim(cell)
-	_cursor.visible = _state.grid.is_inside(cell) and not _state.grid.is_wall(cell)
+	_update_aim(cell if not _choosing_area else Vector2i(-1, -1))
+	_update_area_preview(cell)
+	_cursor.visible = _state.grid.is_inside(cell) and not _state.grid.is_blocked(cell)
 	_cursor.position = _to_world(cell) + Vector3(0, 0.03, 0)
 	_hud.show_tooltip(_tooltip_for(cell) if on_map else "", mouse)
 
@@ -73,6 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match click.button_index:
 			MOUSE_BUTTON_LEFT:
 				_click(_hovered_cell(click.position))
+			MOUSE_BUTTON_RIGHT:
+				_cancel_area()
 			MOUSE_BUTTON_WHEEL_UP:
 				_camera.size = maxf(6.0, _camera.size - 1.0)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -89,6 +106,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				_camera_pivot.rotation_degrees.y -= 90.0
 			KEY_E:
 				_camera_pivot.rotation_degrees.y += 90.0
+			KEY_V:
+				_disengage()
+			KEY_C:
+				_toggle_ready()
+			KEY_Y:
+				_answer(true)
+			KEY_N:
+				_answer(false)
+			KEY_ESCAPE:
+				_cancel_area()
 			KEY_F:
 				_dash()
 			KEY_G:
@@ -110,7 +137,11 @@ func _click(cell: Vector2i) -> void:
 		return
 	var unit: Unit = _state.current_unit()
 	var target: Unit = _state.unit_at(cell)
-	if target != null and target.team != unit.team:
+	if _choosing_area:
+		if _state.apply(ReadyCommand.new(unit.id, _attack_index, cell)).is_empty():
+			_choosing_area = false
+			_refresh()
+	elif target != null and target.team != unit.team:
 		_do(AttackCommand.new(unit.id, target.id, _attack_index))
 	elif _paths.has(cell):
 		_move(unit, _paths[cell])
@@ -121,14 +152,101 @@ func _move(unit: Unit, path: Array[Vector2i]) -> void:
 	if not error.is_empty():
 		push_warning(error)
 		return
+	_moving = unit
+	_path_left = path.duplicate()
+	_animate_move()
+
+
+## Odanimuje pole, která postava v pravidlech opravdu prošla (reakce pohyb přeruší).
+func _animate_move() -> void:
 	_busy = true
 	_clear_highlights()
-	var tween: Tween = create_tween()
-	for cell: Vector2i in path:
-		tween.tween_property(_unit_nodes[unit.id], "position", _to_world(cell), STEP_SECONDS)
-	await tween.finished
+	var reached: int = _path_left.find(_moving.cell)
+	if reached >= 0:
+		var tween: Tween = create_tween()
+		for i: int in reached + 1:
+			tween.tween_property(_unit_nodes[_moving.id], "position", _to_world(_path_left[i]),
+				STEP_SECONDS)
+		_path_left = _path_left.slice(reached + 1)
+		await tween.finished
 	_busy = false
+	if not _state.is_paused():
+		_moving = null
 	_refresh()
+
+
+func _answer(use_reaction: bool) -> void:
+	if _busy or not _state.apply(ResolveReactionCommand.new(use_reaction)).is_empty():
+		return
+	if _moving != null:
+		_animate_move()
+	else:
+		_refresh()
+
+
+func _disengage() -> void:
+	_do(DisengageCommand.new(_state.current_unit().id))
+
+
+func _toggle_ready() -> void:
+	var unit: Unit = _state.current_unit()
+	_choosing_area = not _choosing_area and not _busy and unit.action_available \
+		and unit.reaction_available and _state.check_actor(unit.id).is_empty()
+	_refresh()
+
+
+func _cancel_area() -> void:
+	if _choosing_area:
+		_choosing_area = false
+		_refresh()
+
+
+func _cycle_mode(type: Reaction.Type) -> void:
+	var unit: Unit = _state.current_unit()
+	var mode: int = (unit.reaction_modes[type] + 1) % Reaction.MODE_NAMES.size()
+	_do(SetReactionModeCommand.new(unit.id, type, mode as Reaction.Mode))
+
+
+func _update_area_preview(centre: Vector2i) -> void:
+	for child: Node in _area_preview.get_children():
+		child.queue_free()
+	if not _choosing_area or not _state.grid.is_inside(centre):
+		return
+	var unit: Unit = _state.current_unit()
+	for cell: Vector2i in _state.area_cells(unit, unit.attacks[_attack_index], centre):
+		_add_box(_area_preview, _to_world(cell) + Vector3(0, 0.05, 0), Vector3(0.9, 0.02, 0.9),
+			Color(READY_COLOR, 0.6))
+
+
+## Při dotazu na reakci najede kamera na spouštěč, pak se vrátí.
+func _focus_camera() -> void:
+	var reaction: Reaction = _state.pending_reaction()
+	var tween: Tween
+	if reaction != null:
+		if _zoom_before_focus == 0.0:
+			_zoom_before_focus = _camera.size
+		tween = create_tween().set_parallel()
+		tween.tween_property(_camera_pivot, "position",
+			_to_world(_state.get_unit(reaction.target_id).cell), 0.3)
+		tween.tween_property(_camera, "size", 9.0, 0.3)
+	elif _zoom_before_focus != 0.0:
+		tween = create_tween().set_parallel()
+		tween.tween_property(_camera_pivot, "position", Vector3.ZERO, 0.3)
+		tween.tween_property(_camera, "size", _zoom_before_focus, 0.3)
+		_zoom_before_focus = 0.0
+
+
+func _prompt_text() -> String:
+	var reaction: Reaction = _state.pending_reaction()
+	if reaction == null:
+		return ""
+	var reactor: Unit = _state.get_unit(reaction.reactor_id)
+	var target: Unit = _state.get_unit(reaction.target_id)
+	var attack: AttackData = reactor.attacks[reaction.attack_index]
+	var preview: AttackRules.Preview = AttackRules.preview(_state, reactor, target, attack)
+	return "%s: %s on %s with %s\n%d%% to hit. Use your reaction?" % [
+		reactor.display_name, Reaction.TYPE_NAMES[reaction.type].to_lower(), target.display_name,
+		attack.display_name, roundi(preview.hit_chance * 100.0)]
 
 
 func _dash() -> void:
@@ -146,6 +264,7 @@ func _stand_up() -> void:
 func _end_turn() -> void:
 	if not _busy and _state.apply(EndTurnCommand.new()).is_empty():
 		_attack_index = 0
+		_choosing_area = false
 		_refresh()
 
 
@@ -186,7 +305,15 @@ func _refresh() -> void:
 		Color("#e8c15a"))
 	if active:
 		_show_range(unit)
+	for other: Unit in _state.units.values():
+		if other.ready_attack >= 0 and not other.is_down():
+			for cell: Vector2i in _state.area_cells(
+					other, other.attacks[other.ready_attack], other.ready_centre):
+				_add_box(_highlights, _to_world(cell) + Vector3(0, 0.03, 0),
+					Vector3(0.9, 0.02, 0.9), Color(READY_COLOR, 0.35))
 	_hud.show_state(_state, _attack_index)
+	_hud.show_prompt(_prompt_text())
+	_focus_camera()
 
 
 func _clear_highlights() -> void:
@@ -274,17 +401,21 @@ func _show_range(unit: Unit) -> void:
 		for x: int in _state.grid.size.x:
 			var cell := Vector2i(x, y)
 			var away: int = AttackRules.distance(unit.cell, cell)
-			if away == 0 or away > maxi(attack.normal_range, attack.long_range) \
-					or _state.grid.is_wall(cell) \
+			if away == 0 or away > attack.max_squares() \
+					or _state.grid.is_blocked(cell) \
 					or LineOfSight.check(_state.grid, unit.cell, cell).cover == LineOfSight.Cover.TOTAL:
 				continue
 			_add_box(_highlights, _to_world(cell) + Vector3(0, 0.04, 0), Vector3(0.16, 0.02, 0.16),
-				NORMAL_COLOR if away <= attack.normal_range else DISADVANTAGE_COLOR)
+				NORMAL_COLOR if away <= attack.normal_squares() else DISADVANTAGE_COLOR)
 
 
 func _tooltip_for(cell: Vector2i) -> String:
 	if _state.grid.is_wall(cell):
 		return "Wall\nImpassable"
+	if _choosing_area:
+		return "Ready: watch this area\nClick to confirm, right click to cancel"
+	if _state.grid.is_low(cell):
+		return "Low obstacle\nImpassable, gives half cover"
 	var lines: PackedStringArray = []
 	var target: Unit = _state.unit_at(cell)
 	if target != null:
@@ -293,9 +424,31 @@ func _tooltip_for(cell: Vector2i) -> String:
 		var unit: Unit = _state.current_unit()
 		if target.team != unit.team and _state.winner() < 0 and not unit.is_down():
 			lines.append(_attack_text(unit, target))
+	if _paths.has(cell):
+		lines.append_array(_move_warnings(_paths[cell]))
 	if _state.grid.is_difficult(cell):
 		lines.append("Difficult Terrain\nEntering costs 10 ft instead of 5 ft")
 	return "\n".join(lines)
+
+
+## Co cestou hrozí: opportunity attacky a oblasti hlídané přes Ready.
+func _move_warnings(path: Array[Vector2i]) -> PackedStringArray:
+	var unit: Unit = _state.current_unit()
+	var warnings: PackedStringArray = []
+	var from: Vector2i = unit.cell
+	for cell: Vector2i in path:
+		for threat: Unit in _state.opportunity_threats(unit, from, cell):
+			var text: String = "Provokes opportunity attack: " + threat.display_name
+			if text not in warnings:
+				warnings.append(text)
+		for other: Unit in _state.units.values():
+			if other.team != unit.team and not other.is_down() and other.reaction_available \
+					and _state.watches(other, cell) and not _state.watches(other, from):
+				var text: String = "Triggers readied attack: " + other.display_name
+				if text not in warnings:
+					warnings.append(text)
+		from = cell
+	return warnings
 
 
 func _attack_text(unit: Unit, target: Unit) -> String:
@@ -311,7 +464,7 @@ func _attack_text(unit: Unit, target: Unit) -> String:
 		attack.damage_type]
 	if preview.cover != LineOfSight.Cover.NONE:
 		text = "%s from %s: +%d AC\n%s" % [LineOfSight.NAMES[preview.cover].capitalize(),
-			"a creature" if preview.cover_from_creature else "a wall",
+			preview.cover_source,
 			LineOfSight.AC_BONUS[preview.cover], text]
 	if attack.damage_type in target.vulnerabilities:
 		text += " (vulnerable, x2)"
@@ -353,6 +506,9 @@ func _build_map() -> void:
 			if _state.grid.is_difficult(cell):
 				color = Color("#6e5a3c")
 			_add_box(self, _to_world(cell) + Vector3(0, -0.1, 0), Vector3(0.96, 0.2, 0.96), color)
+			if _state.grid.is_low(cell):
+				_add_box(self, _to_world(cell) + Vector3(0, 0.25, 0), Vector3(0.8, 0.5, 0.8),
+					Color("#7a6248"))
 			if _state.grid.is_wall(cell):
 				var centre: Vector3 = _to_world(cell) + Vector3(0, 0.6, 0)
 				var box := Vector3(1.0, 1.2, 1.0)

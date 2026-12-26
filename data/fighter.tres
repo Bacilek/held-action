@@ -18,8 +18,8 @@ to_hit = 7
 damage_bonus = 4
 damage_type = "Piercing"
 ranged = true
-normal_range = 6
-long_range = 24
+normal_range_ft = 30
+long_range_ft = 120
 
 [resource]
 script = ExtResource("2_pxr1x")

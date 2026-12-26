@@ -13,8 +13,8 @@ class Preview:
 	var hit_chance: float
 	var auto_crit: bool
 	var cover: LineOfSight.Cover
-	## Krytí dává postava v cestě, ne zeď.
-	var cover_from_creature: bool
+	## Co krytí dává, pro zobrazení.
+	var cover_source: String = "a wall"
 	## Bod, odkud útok vychází, v souřadnicích polí.
 	var origin: Vector2
 	## Při total cover místo nárazu do zdi.
@@ -28,14 +28,18 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 static func preview(state: BattleState, attacker: Unit, target: Unit, attack: AttackData) -> Preview:
 	var result := Preview.new()
 	var away: int = distance(attacker.cell, target.cell)
-	result.in_range = away <= maxi(attack.normal_range, attack.long_range)
+	result.in_range = away <= attack.max_squares()
 	var sight: LineOfSight.Result = LineOfSight.check(state.grid, attacker.cell, target.cell)
 	result.cover = sight.cover
 	result.origin = sight.origin
 	result.blocked_at = sight.hit
-	if result.cover < LineOfSight.Cover.HALF and _creature_between(state, attacker, target):
-		result.cover = LineOfSight.Cover.HALF
-		result.cover_from_creature = true
+	if result.cover < LineOfSight.Cover.HALF:
+		if _obstacle_between(state.grid, attacker.cell, target.cell):
+			result.cover = LineOfSight.Cover.HALF
+			result.cover_source = "an obstacle"
+		elif _creature_between(state, attacker, target):
+			result.cover = LineOfSight.Cover.HALF
+			result.cover_source = "a creature"
 	result.target_ac = target.ac + LineOfSight.AC_BONUS[result.cover]
 	result.auto_crit = target.is_down() and away <= 1
 
@@ -51,7 +55,7 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	if target.dodging and not target.is_down():
 		result.disadvantage_reasons.append("target dodging")
 	if attack.ranged:
-		if away > attack.normal_range:
+		if away > attack.normal_squares():
 			result.disadvantage_reasons.append("long range")
 		if state.has_active_enemy_within(attacker, 1):
 			result.disadvantage_reasons.append("enemy within 5 ft")
@@ -78,6 +82,24 @@ static func hit_chance(to_hit: int, ac: int, mode: int) -> float:
 	if mode < 0:
 		return chance * chance
 	return chance
+
+
+## Dostřel a line of sight na pole.
+static func reaches(grid: Grid, from: Vector2i, to: Vector2i, attack: AttackData) -> bool:
+	return distance(from, to) <= attack.max_squares() \
+		and LineOfSight.check(grid, from, to).cover != LineOfSight.Cover.TOTAL
+
+
+## Překážka hned u útočníka nevadí (naklání se přes ni), pokud neleží i u cíle.
+static func _obstacle_between(grid: Grid, from: Vector2i, to: Vector2i) -> bool:
+	for low: Vector2i in grid.lows():
+		if distance(low, from) <= 1 and distance(low, to) > 1:
+			continue
+		var box := AABB(Vector3(low.x - 0.45, 0.0, low.y - 0.45), Vector3(0.9, 1.0, 0.9))
+		if box.intersects_segment(
+				Vector3(from.x, 0.5, from.y), Vector3(to.x, 0.5, to.y)) != null:
+			return true
+	return false
 
 
 static func _creature_between(state: BattleState, attacker: Unit, target: Unit) -> bool:

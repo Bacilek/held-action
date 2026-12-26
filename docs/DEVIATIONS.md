@@ -7,6 +7,16 @@ Hra: všechny remízy rozhodne náhoda (seedovaný generátor).
 ## Dočasná zjednodušení (ne záměrné odchylky)
 - Nelze útok nablízko změnit na knock out (cíl na 1 HP s Unconscious).
 - Nelze stabilizovat spojence akcí Help.
+- Ready spell (s Concentration) a Ready pohyb zatím nejdou.
+
+## Zkrácené dostřely (rozhodnutí autora)
+Dostřel v polích = ft ze SRD / 10 (tedy polovina SRD). Platí i pro dosahy spellů, až přibudou.
+Dosah nablízko a pohyb se nekrátí. Násobič se možná později zvýší.
+
+## Nízké překážky a Ready
+- Nízká překážka je neprůchozí a dává half cover. Hned u útočníka se nepočítá, pokud neleží i u cíle.
+- Ready zatím umí jen útok a jediný spouštěč: nepřítel vstoupí na hlídané pole (oblast 3×3).
+- Spouštěč jde ignorovat, Ready pak zůstává do začátku dalšího tahu.
 
 ## Určení krytí na mřížce (SRD způsob nepopisuje)
 - Ze středu nebo rohu pole útočníka (nejlepší varianta) vedou čáry na čtyři body uvnitř pole cíle.

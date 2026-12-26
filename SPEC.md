@@ -28,6 +28,7 @@ Zdroj pravdy je SRD 5.2.1 v `docs/srd/`. Odchylky jsou jen ty z této sekce a za
 - **Ready:** hráč zvolí spouštěč a odpověď. Hra zvýrazní hlídaná pole, při spuštění přiblíží kameru.
 - Reakce (opportunity attack, Shield, Counterspell): volba "ptát se / automaticky / nikdy" pro každou reakci.
 - UI vždy před potvrzením ukáže šanci na zásah a rozpis bonusů.
+- Dostřely zbraní a spellů jsou zkrácené: dostřel v polích = ft / 10. Může se později zvýšit.
 
 ### Smrt
 - 0 HP: postava padne a hází death saves. Léčení (např. Healing Word) ji zvedne.
