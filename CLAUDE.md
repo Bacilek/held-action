@@ -54,6 +54,8 @@ Poslední aktualizace: 2026-12-26.
 
 - Milník 6a (2026-12-26): class features level 5 (Fighter: Second Wind, Action Surge, Extra Attack, Champion crit 19, Defense; Rogue: Sneak Attack, Cunning Action, Steady Aim, Cunning Strike Trip/Withdraw, Uncanny Dodge), Weapon Mastery (Sap, Slow, Vex, Push; Fighter dostal Warhammer), species v datech (Halfling Luck, Dwarven Toughness). 84 testů prochází. Autor neodehrál. Zjednodušení v `docs/DEVIATIONS.md`.
 
+- UI po připomínkách (2026-12-26): ikony v `ui/icons/*.svg` (vlastní, jméno = id akce nebo útoku), panely Attacks / Class / General / Turn s pevným počtem míst, tooltipy na tlačítkách, % na zásah trvale nad nepřáteli. Autor: reakce a opportunity attacky mechanicky fungují dobře, graficky slabé (milník 8).
+
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
 - Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.

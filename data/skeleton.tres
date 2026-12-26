@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="UnitStats" format=3]
+[gd_resource type="Resource" script_class="UnitStats" format=3 uid="uid://xtxlj183ymjw"]
 
-[ext_resource type="Script" path="res://core/attack_data.gd" id="1_21mi7"]
-[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_1ctqs"]
+[ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_21mi7"]
+[ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_1ctqs"]
 
 [sub_resource type="Resource" id="Resource_41g1a"]
 script = ExtResource("1_21mi7")
@@ -23,10 +23,10 @@ long_range_ft = 320
 [resource]
 script = ExtResource("2_1ctqs")
 display_name = "Skeleton"
+dex_save = 3
 max_hp = 13
 ac = 14
 initiative_bonus = 3
-dex_save = 3
 initiative_group = "skeleton"
 vulnerabilities = PackedStringArray("Bludgeoning")
 immunities = PackedStringArray("Poison")

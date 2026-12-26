@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="UnitStats" format=3]
+[gd_resource type="Resource" script_class="UnitStats" format=3 uid="uid://rgiy4bbrb6ba"]
 
-[ext_resource type="Script" path="res://core/attack_data.gd" id="1_kddjl"]
-[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_qnfp5"]
+[ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_kddjl"]
+[ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_qnfp5"]
 
 [sub_resource type="Resource" id="Resource_rnjys"]
 script = ExtResource("1_kddjl")
@@ -24,9 +24,9 @@ damage_type = "Piercing"
 [resource]
 script = ExtResource("2_qnfp5")
 display_name = "Wizard"
+species = "Elf"
 max_hp = 32
 ac = 12
 initiative_bonus = 2
 death_saves = true
-species = "Elf"
 attacks = Array[ExtResource("1_kddjl")]([SubResource("Resource_rnjys"), SubResource("Resource_i6bj4")])

@@ -177,6 +177,8 @@ func _move(unit: Unit, path: Array[Vector2i]) -> void:
 func _animate_move() -> void:
 	_busy = true
 	_clear_highlights()
+	for node: Node3D in _unit_nodes.values():
+		node.get_node("Odds").visible = false
 	var reached: int = _path_left.find(_moving.cell)
 	if reached >= 0:
 		var tween: Tween = create_tween()
@@ -343,6 +345,7 @@ func _refresh() -> void:
 	_clear_highlights()
 	for other: Unit in _state.units.values():
 		_update_unit(other)
+		_update_odds(unit, other, active)
 		# Odstrčení posune postavu bez animace pohybu.
 		if not _busy and other != _moving:
 			_unit_nodes[other.id].position = _to_world(other.cell)
@@ -622,6 +625,16 @@ func _build_unit(unit: Unit) -> Node3D:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.pixel_size = 0.006
 	node.add_child(label)
+	# Šance na zásah zvoleným útokem, viditelná bez najetí.
+	var odds := Label3D.new()
+	odds.name = "Odds"
+	odds.position = Vector3(0, 1.85, 0)
+	odds.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	odds.no_depth_test = true
+	odds.pixel_size = 0.006
+	odds.font_size = 48
+	odds.outline_size = 14
+	node.add_child(odds)
 	return node
 
 
@@ -632,6 +645,18 @@ func _update_unit(unit: Unit) -> void:
 	var body: Node3D = node.get_node("Body")
 	body.rotation_degrees.z = 90.0 if unit.prone else 0.0
 	body.position.y = 0.3 if unit.prone else 0.55
+
+
+func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
+	var label := _unit_nodes[target.id].get_node("Odds") as Label3D
+	label.visible = active and target.team != unit.team \
+		and AttackCommand.new(unit.id, target.id, _attack_index).validate(_state).is_empty()
+	if not label.visible:
+		return
+	var preview: AttackRules.Preview = AttackRules.preview(
+		_state, unit, target, unit.attacks[_attack_index])
+	label.text = "%d%%" % roundi(preview.hit_chance * 100.0)
+	label.modulate = DISADVANTAGE_COLOR if preview.mode < 0 else NORMAL_COLOR
 
 
 func _add_box(parent: Node, at: Vector3, box_size: Vector3, color: Color) -> MeshInstance3D:
@@ -677,6 +702,8 @@ func _build_environment() -> void:
 	_camera.size = 14.0
 	# Mapa posunutá doleva, vpravo je log.
 	_camera.h_offset = 2.5
+	# A o něco výš, dole je panel akcí.
+	_camera.v_offset = -0.9
 	_camera.rotation_degrees.x = -45.0
 	_camera.position = Vector3(0, 20, 20)
 	_camera_pivot.add_child(_camera)

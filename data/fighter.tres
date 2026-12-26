@@ -1,48 +1,48 @@
-[gd_resource type="Resource" script_class="UnitStats" format=3]
+[gd_resource type="Resource" script_class="UnitStats" format=3 uid="uid://c54th8jf18ada"]
 
-[ext_resource type="Script" path="res://core/attack_data.gd" id="1_08dje"]
-[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_pxr1x"]
+[ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_08dje"]
+[ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_pxr1x"]
 
 [sub_resource type="Resource" id="Resource_8ilbq"]
 script = ExtResource("1_08dje")
 display_name = "Longsword"
-mastery = "sap"
 to_hit = 7
 die_size = 8
 damage_bonus = 4
 damage_type = "Slashing"
+mastery = "sap"
 
 [sub_resource type="Resource" id="Resource_javelin"]
 script = ExtResource("1_08dje")
 display_name = "Javelin"
-mastery = "slow"
 to_hit = 7
 damage_bonus = 4
 damage_type = "Piercing"
 ranged = true
+mastery = "slow"
 normal_range_ft = 30
 long_range_ft = 120
 
 [sub_resource type="Resource" id="Resource_hammer"]
 script = ExtResource("1_08dje")
 display_name = "Warhammer"
-mastery = "push"
 to_hit = 7
 die_size = 8
 damage_bonus = 4
 damage_type = "Bludgeoning"
+mastery = "push"
 
 [resource]
 script = ExtResource("2_pxr1x")
 display_name = "Fighter"
-max_hp = 44
-ac = 19
-initiative_bonus = 1
-death_saves = true
 species = "Human"
 features = PackedStringArray("weapon_mastery", "second_wind", "tactical_shift", "remarkable_athlete")
 attacks_per_action = 2
 crit_min = 19
 second_wind_uses = 2
 action_surge_uses = 1
+max_hp = 44
+ac = 19
+initiative_bonus = 1
+death_saves = true
 attacks = Array[ExtResource("1_08dje")]([SubResource("Resource_8ilbq"), SubResource("Resource_javelin"), SubResource("Resource_hammer")])

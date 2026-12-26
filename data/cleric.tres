@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="UnitStats" format=3]
+[gd_resource type="Resource" script_class="UnitStats" format=3 uid="uid://qdbe82e4su3w"]
 
-[ext_resource type="Script" path="res://core/attack_data.gd" id="1_m63pb"]
-[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_kyyxg"]
+[ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_m63pb"]
+[ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_kyyxg"]
 
 [sub_resource type="Resource" id="Resource_o6x8k"]
 script = ExtResource("1_m63pb")
@@ -13,8 +13,8 @@ damage_type = "Bludgeoning"
 [resource]
 script = ExtResource("2_kyyxg")
 display_name = "Cleric"
+species = "Dwarf"
 max_hp = 43
 ac = 18
 death_saves = true
-species = "Dwarf"
 attacks = Array[ExtResource("1_m63pb")]([SubResource("Resource_o6x8k")])

@@ -16,14 +16,29 @@ signal reaction_mode_cycled(type: Reaction.Type)
 signal ability_pressed(ability: String)
 signal strike_cycled
 
+## Schopnosti class: popisek klávesy a vysvětlení.
 const ABILITIES: Dictionary = {
-	"second_wind": "Second Wind (B)",
-	"action_surge": "Action Surge (X)",
-	"steady_aim": "Steady Aim (Z)",
-	"bonus_dash": "Bonus Dash (Shift+F)",
-	"bonus_disengage": "Bonus Disengage (Shift+V)",
+	"second_wind": ["B", "Second Wind (bonus action)\nRegain 1d10 + 5 HP, then move up to half your Speed without opportunity attacks."],
+	"action_surge": ["X", "Action Surge\nTake one more action this turn. Once per battle."],
+	"steady_aim": ["Z", "Steady Aim (bonus action)\nAdvantage on your next attack. Only if you haven't moved; your Speed becomes 0."],
+	"bonus_dash": ["⇧F", "Cunning Action: Dash (bonus action)\nGain extra movement equal to your Speed."],
+	"bonus_disengage": ["⇧V", "Cunning Action: Disengage (bonus action)\nYour movement doesn't provoke opportunity attacks this turn."],
 }
-
+## Akce, které má každá postava. Stojí vždy na stejném místě.
+const GENERAL: Dictionary = {
+	"dash": ["F", "Dash (action)\nGain extra movement equal to your Speed."],
+	"dodge": ["G", "Dodge (action)\nAttacks against you have disadvantage until your next turn."],
+	"disengage": ["V", "Disengage (action)\nYour movement doesn't provoke opportunity attacks this turn."],
+	"ready": ["C", "Ready (action)\nWatch a 3x3 area and attack with your reaction when an enemy enters it."],
+	"stand_up": ["T", "Stand up\nCosts half your Speed. Only while Prone."],
+}
+const MASTERY_TEXT: Dictionary = {
+	"sap": "Sap: the target has disadvantage on its next attack.",
+	"slow": "Slow: the target loses 10 ft of Speed until your next turn.",
+	"vex": "Vex: advantage on your next attack against the target.",
+	"push": "Push: the target is pushed 10 ft away.",
+}
+const SLOT_SIZE: float = 54.0
 const HELP: String = "LMB move / attack, Q/E or middle drag to rotate, mouse wheel zoom"
 const PANEL_WIDTH: float = 320.0
 
@@ -32,19 +47,17 @@ var _order := RichTextLabel.new()
 var _log_panel := PanelContainer.new()
 var _log := RichTextLabel.new()
 var _logged: int = 0
-var _attacks := HBoxContainer.new()
-var _buttons := HBoxContainer.new()
+var _bar := HBoxContainer.new()
+var _attacks: HBoxContainer
+var _abilities: HBoxContainer
+var _general: HBoxContainer
+var _turn: HBoxContainer
 var _mode_row := HBoxContainer.new()
-var _dash := Button.new()
-var _dodge := Button.new()
-var _stand_up := Button.new()
-var _end_turn := Button.new()
-var _restart := Button.new()
-var _disengage := Button.new()
-var _ready_action := Button.new()
-var _modes: Array[Button] = [Button.new(), Button.new(), Button.new()]
-var _abilities := HBoxContainer.new()
+var _general_buttons: Dictionary = {}
 var _ability_buttons: Dictionary = {}
+var _end_turn: Button
+var _restart: Button
+var _modes: Array[Button] = [Button.new(), Button.new(), Button.new()]
 var _strike := Button.new()
 var _prompt := PanelContainer.new()
 var _prompt_label := Label.new()
@@ -76,26 +89,32 @@ func _ready() -> void:
 	var help := Label.new()
 	help.text = HELP
 	bottom.add_child(help)
-	bottom.add_child(_abilities)
+	bottom.add_child(_bar)
+	_attacks = _panel("Attacks", 3)
+	_abilities = _panel("Class", 3)
+	_general = _panel("General", GENERAL.size())
+	_turn = _panel("Turn", 1)
+	var signals: Dictionary = {"dash": dash_pressed, "dodge": dodge_pressed,
+		"disengage": disengage_pressed, "ready": ready_pressed, "stand_up": stand_up_pressed}
+	for action: String in GENERAL:
+		var button: Button = _icon_button(action, GENERAL[action][0], GENERAL[action][1])
+		button.pressed.connect((signals[action] as Signal).emit)
+		_general_buttons[action] = button
+		_general.add_child(button)
 	for ability: String in ABILITIES:
-		var button := Button.new()
-		button.text = ABILITIES[ability]
-		button.focus_mode = Control.FOCUS_NONE
+		var button: Button = _icon_button(ability, ABILITIES[ability][0], ABILITIES[ability][1])
 		button.pressed.connect(ability_pressed.emit.bind(ability))
 		_ability_buttons[ability] = button
 		_abilities.add_child(button)
-	_setup(_strike, "", strike_cycled)
-	bottom.add_child(_buttons)
-	_buttons.add_child(_attacks)
-	_setup(_dash, "Dash (F)", dash_pressed)
-	_setup(_dodge, "Dodge (G)", dodge_pressed)
-	_setup(_disengage, "Disengage (V)", disengage_pressed)
-	_setup(_ready_action, "Ready (C)", ready_pressed)
-	_setup(_stand_up, "Stand up (T)", stand_up_pressed)
-	_setup(_end_turn, "End turn (Space)", end_turn_pressed)
-	_setup(_restart, "New battle (R)", restart_pressed)
-	for button: Button in [_dash, _dodge, _disengage, _ready_action, _stand_up, _end_turn, _restart]:
-		_buttons.add_child(button)
+	_end_turn = _icon_button("end_turn", "␣", "End turn")
+	_end_turn.pressed.connect(end_turn_pressed.emit)
+	_turn.add_child(_end_turn)
+	_restart = _icon_button("restart", "R", "New battle")
+	_restart.pressed.connect(restart_pressed.emit)
+	_turn.add_child(_restart)
+	_strike.focus_mode = Control.FOCUS_NONE
+	_strike.tooltip_text = "Cunning Strike\nGive up 1d6 of Sneak Attack: Trip (Dex save or Prone) or Withdraw (free movement)."
+	_strike.pressed.connect(strike_cycled.emit)
 	bottom.add_child(_mode_row)
 	var modes_title := Label.new()
 	modes_title.text = "Reactions:"
@@ -175,19 +194,21 @@ func show_state(state: BattleState, attack_index: int) -> void:
 		_attacks.remove_child(child)
 		child.queue_free()
 	for i: int in unit.attacks.size():
-		var button := Button.new()
-		button.text = "%d: %s" % [i + 1, unit.attacks[i].display_name]
+		var attack: AttackData = unit.attacks[i]
+		var button: Button = _icon_button(attack.display_name.to_snake_case(), str(i + 1),
+			_attack_tooltip(unit, attack))
 		button.toggle_mode = true
 		button.button_pressed = i == attack_index
 		button.disabled = not active or not unit.can_attack()
-		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(attack_selected.emit.bind(i))
 		_attacks.add_child(button)
 
-	_dash.disabled = not active or not unit.action_available
-	_dodge.disabled = _dash.disabled
-	_disengage.disabled = _dash.disabled
-	_ready_action.disabled = _dash.disabled or not unit.reaction_available
+	var has_action: bool = active and unit.action_available
+	_general_buttons["dash"].disabled = not has_action
+	_general_buttons["dodge"].disabled = not has_action
+	_general_buttons["disengage"].disabled = not has_action
+	_general_buttons["ready"].disabled = not has_action or not unit.reaction_available
+	_general_buttons["stand_up"].disabled = not active or not unit.prone
 	for type: int in _modes.size():
 		_modes[type].text = "%s: %s" % [Reaction.TYPE_NAMES[type],
 			Reaction.MODE_NAMES[unit.reaction_modes[type]]]
@@ -197,9 +218,9 @@ func show_state(state: BattleState, attack_index: int) -> void:
 	_strike.text = "Cunning Strike: " + Unit.CUNNING_STRIKE_NAMES[unit.cunning_strike]
 	_strike.disabled = state.is_paused()
 	_show_abilities(unit, active)
-	_stand_up.visible = active and unit.prone
 	_end_turn.disabled = winner >= 0 or state.is_paused()
 	_restart.visible = winner >= 0
+	_end_turn.visible = winner < 0
 	# Jen při nových záznamech, ať se neztratí odrolování zpátky.
 	if state.log.size() != _logged:
 		_logged = state.log.size()
@@ -227,7 +248,7 @@ func show_state(state: BattleState, attack_index: int) -> void:
 
 ## Je kurzor nad HUD? Pak se pod ním neukazuje nic z mapy.
 func is_over_ui(at: Vector2) -> bool:
-	for control: Control in [_log_panel, _abilities, _buttons, _mode_row, _prompt]:
+	for control: Control in [_log_panel, _bar, _mode_row, _prompt]:
 		if control.visible and control.get_global_rect().has_point(at):
 			return true
 	return false
@@ -294,11 +315,62 @@ static func _resources(unit: Unit) -> String:
 	return "" if lines.is_empty() else "\n" + "\n".join(lines)
 
 
-func _setup(button: Button, text: String, pressed_signal: Signal) -> void:
-	button.text = text
+## Rámeček s nadpisem a pevným počtem míst, ať tlačítka neskáčou mezi postavami.
+func _panel(title: String, slots: int) -> HBoxContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#15161e")
+	style.border_color = Color("#44475c")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(6)
+	panel.add_theme_stylebox_override("panel", style)
+	_bar.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color("#9a9db0"))
+	column.add_child(label)
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(slots * SLOT_SIZE + (slots - 1) * 4.0, SLOT_SIZE)
+	column.add_child(row)
+	return row
+
+
+static func _icon_button(icon: String, key: String, hint: String) -> Button:
+	var button := Button.new()
+	button.icon = load("res://ui/icons/%s.svg" % icon)
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(SLOT_SIZE, SLOT_SIZE)
+	button.tooltip_text = hint
 	# Bez focusu, aby mezerník nezmáčkl tlačítko podruhé.
 	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(pressed_signal.emit)
+	var label := Label.new()
+	label.text = key
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 11)
+	label.position = Vector2(4, 0)
+	button.add_child(label)
+	return button
+
+
+## Čísla útoku bez ohledu na cíl. Dostřel je ten herní (zkrácený).
+static func _attack_tooltip(unit: Unit, attack: AttackData) -> String:
+	var reach: String = "Range %d ft" % (attack.normal_squares() * 5) if attack.ranged \
+		else "Reach %d ft" % (attack.normal_squares() * 5)
+	if attack.long_range_ft > 0:
+		reach += " (long %d ft, disadvantage)" % (attack.long_squares() * 5)
+	var text: String = "%s (action)\n%+d to hit, %dd%d%+d %s\n%s" % [attack.display_name,
+		attack.to_hit, attack.dice_count, attack.die_size, attack.damage_bonus,
+		attack.damage_type, reach]
+	if unit.has("weapon_mastery") and MASTERY_TEXT.has(attack.mastery):
+		text += "\n" + MASTERY_TEXT[attack.mastery]
+	if unit.attacks_per_action > 1:
+		text += "\nExtra Attack: %d attacks per action." % unit.attacks_per_action
+	return text
 
 
 static func _mark(available: bool) -> String:
