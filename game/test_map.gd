@@ -15,15 +15,15 @@ const ROWS: Array[String] = [
 	".H..........E.",
 	"..............",
 ]
-const HERO_NAMES: Array[String] = ["Fighter", "Rogue", "Cleric", "Wizard"]
+const HEROES: Array[UnitStats] = [
+	preload("res://data/fighter.tres"),
+	preload("res://data/rogue.tres"),
+	preload("res://data/cleric.tres"),
+	preload("res://data/wizard.tres"),
+]
+const SKELETON: UnitStats = preload("res://data/skeleton.tres")
 const HERO_TEAM: int = 0
 const ENEMY_TEAM: int = 1
-## 30 ft.
-const SPEED: int = 6
-## Dočasné bonusy, dokud nebudou předpřipravené postavy.
-const HERO_INITIATIVE: Array[int] = [1, 3, 0, 2]
-## Ze stat bloku Skeletona v SRD.
-const SKELETON_INITIATIVE: int = 3
 
 
 static func create(rng_seed: int = 0) -> BattleState:
@@ -41,17 +41,20 @@ static func create(rng_seed: int = 0) -> BattleState:
 				"~":
 					grid.add_difficult(cell)
 				"H":
-					var hero := Unit.new(next_id, HERO_NAMES[heroes], HERO_TEAM, cell, SPEED)
-					hero.initiative_bonus = HERO_INITIATIVE[heroes]
-					state.add_unit(hero)
+					_add_unit(state, next_id, HEROES[heroes], HERO_TEAM, cell,
+						HEROES[heroes].display_name)
 					heroes += 1
 					next_id += 1
 				"E":
 					skeletons += 1
-					var skeleton := Unit.new(next_id, "Skeleton %d" % skeletons, ENEMY_TEAM,
-						cell, SPEED)
-					skeleton.initiative_bonus = SKELETON_INITIATIVE
-					skeleton.initiative_group = "skeleton"
-					state.add_unit(skeleton)
+					_add_unit(state, next_id, SKELETON, ENEMY_TEAM, cell,
+						"%s %d" % [SKELETON.display_name, skeletons])
 					next_id += 1
 	return state
+
+
+static func _add_unit(state: BattleState, id: int, stats: UnitStats, team: int, cell: Vector2i,
+		unit_name: String) -> void:
+	var unit := Unit.new(id, unit_name, team, cell, stats.speed)
+	unit.apply_stats(stats)
+	state.add_unit(unit)

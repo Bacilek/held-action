@@ -54,12 +54,13 @@ func test_same_seed_gives_same_order() -> void:
 	assert_eq(_state.turn_order, first)
 
 
-func test_tie_order() -> void:
-	var units: Array[Unit] = [_add(1, 1, 2), _add(2, 0, 2), _add(3, 1, 5)]
+func test_tie_is_decided_by_random_tiebreak() -> void:
+	var units: Array[Unit] = [_add(1, 1, 2), _add(2, 0, 9), _add(3, 1, 5)]
 	for unit: Unit in units:
 		unit.initiative = 10
+		unit.initiative_tiebreak = [5, 1, 9][unit.id - 1]
 	units.sort_custom(StartBattleCommand._acts_before)
-	assert_eq(units.map(func(unit: Unit) -> int: return unit.id), [3, 2, 1])
+	assert_eq(units.map(func(unit: Unit) -> int: return unit.id), [3, 1, 2])
 
 
 func test_cannot_start_twice() -> void:

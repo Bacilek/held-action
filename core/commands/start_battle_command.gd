@@ -5,9 +5,9 @@ extends Command
 
 func validate(state: BattleState) -> String:
 	if state.is_started():
-		return "Boj už běží."
+		return "The battle has already started."
 	if state.units.is_empty():
-		return "Na mapě nikdo není."
+		return "There are no units."
 	return ""
 
 
@@ -22,6 +22,10 @@ func step(state: BattleState) -> bool:
 				group_rolls[unit.initiative_group] = state.roll_d20() + unit.initiative_bonus
 			unit.initiative = group_rolls[unit.initiative_group]
 
+	# Remízy rozhodne náhoda.
+	for unit: Unit in state.units.values():
+		unit.initiative_tiebreak = state.roll(1000000)
+
 	var order: Array = state.units.values()
 	order.sort_custom(_acts_before)
 	for unit: Unit in order:
@@ -32,12 +36,9 @@ func step(state: BattleState) -> bool:
 	return true
 
 
-## Remízy: vyšší bonus, pak nižší tým (hrdinové), pak id. Viz docs/DEVIATIONS.md.
 static func _acts_before(a: Unit, b: Unit) -> bool:
 	if a.initiative != b.initiative:
 		return a.initiative > b.initiative
-	if a.initiative_bonus != b.initiative_bonus:
-		return a.initiative_bonus > b.initiative_bonus
-	if a.team != b.team:
-		return a.team < b.team
+	if a.initiative_tiebreak != b.initiative_tiebreak:
+		return a.initiative_tiebreak > b.initiative_tiebreak
 	return a.id < b.id

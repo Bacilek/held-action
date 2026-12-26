@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1_08dje"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_pxr1x"]
+
+[sub_resource type="Resource" id="Resource_8ilbq"]
+script = ExtResource("1_08dje")
+display_name = "Longsword"
+to_hit = 7
+die_size = 8
+damage_bonus = 4
+damage_type = "Slashing"
+
+[resource]
+script = ExtResource("2_pxr1x")
+display_name = "Fighter"
+max_hp = 44
+ac = 18
+initiative_bonus = 1
+death_saves = true
+attacks = Array[ExtResource("1_08dje")]([SubResource("Resource_8ilbq")])

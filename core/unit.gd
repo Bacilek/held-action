@@ -13,9 +13,24 @@ var initiative_bonus: int = 0
 ## Postavy se stejnou neprázdnou skupinou hází iniciativu jednou.
 var initiative_group: String = ""
 var initiative: int = 0
+var initiative_tiebreak: int = 0
 var action_available: bool = true
 var bonus_action_available: bool = true
 var reaction_available: bool = true
+
+var max_hp: int = 1
+var hp: int = 1
+var ac: int = 10
+var attacks: Array[AttackData] = []
+var vulnerabilities: PackedStringArray = []
+var immunities: PackedStringArray = []
+var death_saves: bool = false
+var death_successes: int = 0
+var death_failures: int = 0
+var stable: bool = false
+var dead: bool = false
+var prone: bool = false
+var dodging: bool = false
 
 
 func _init(unit_id: int, unit_name: String, unit_team: int, start: Vector2i,
@@ -34,3 +49,29 @@ func start_turn() -> void:
 	action_available = true
 	bonus_action_available = true
 	reaction_available = true
+	dodging = false
+
+
+func apply_stats(stats: UnitStats) -> void:
+	speed = stats.speed
+	movement_left = stats.speed
+	max_hp = stats.max_hp
+	hp = stats.max_hp
+	ac = stats.ac
+	initiative_bonus = stats.initiative_bonus
+	initiative_group = stats.initiative_group
+	death_saves = stats.death_saves
+	vulnerabilities = stats.vulnerabilities
+	immunities = stats.immunities
+	attacks = stats.attacks
+
+
+## Na 0 HP (nebo mrtvá). Na 0 HP má postava Unconscious, tedy i Incapacitated.
+func is_down() -> bool:
+	return hp <= 0
+
+
+func modify_damage(amount: int, type: String) -> int:
+	if type in immunities:
+		return 0
+	return amount * 2 if type in vulnerabilities else amount

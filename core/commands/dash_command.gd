@@ -10,12 +10,10 @@ func _init(dashing_unit_id: int) -> void:
 
 
 func validate(state: BattleState) -> String:
-	var unit: Unit = state.current_unit()
-	if unit == null or unit.id != unit_id:
-		return "Postava není na tahu."
-	if not unit.action_available:
-		return "Action už je využitá."
-	return ""
+	var error: String = state.check_actor(unit_id)
+	if not error.is_empty():
+		return error
+	return "" if state.get_unit(unit_id).action_available else "Action already used."
 
 
 func step(state: BattleState) -> bool:

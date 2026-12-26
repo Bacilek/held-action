@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1_m63pb"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_kyyxg"]
+
+[sub_resource type="Resource" id="Resource_o6x8k"]
+script = ExtResource("1_m63pb")
+display_name = "Mace"
+to_hit = 5
+damage_bonus = 2
+damage_type = "Bludgeoning"
+
+[resource]
+script = ExtResource("2_kyyxg")
+display_name = "Cleric"
+max_hp = 38
+ac = 18
+death_saves = true
+attacks = Array[ExtResource("1_m63pb")]([SubResource("Resource_o6x8k")])

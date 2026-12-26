@@ -13,28 +13,27 @@ func _init(moving_unit_id: int, cells: Array[Vector2i]) -> void:
 
 
 func validate(state: BattleState) -> String:
+	var error: String = state.check_actor(unit_id)
+	if not error.is_empty():
+		return error
 	var unit: Unit = state.get_unit(unit_id)
-	if unit == null:
-		return "Neznámá postava."
-	if state.current_unit() != unit:
-		return "Postava není na tahu."
 	if path.is_empty():
-		return "Prázdná cesta."
+		return "Empty path."
 	var from: Vector2i = unit.cell
 	var total: int = 0
 	for cell: Vector2i in path:
 		if not state.grid.can_step(from, cell):
-			return "Tudy se jít nedá."
+			return "Can't move that way."
 		var cost: int = state.enter_cost(unit, cell)
 		if cost < 0:
-			return "V cestě stojí nepřítel."
+			return "An enemy is in the way."
 		total += cost
 		from = cell
 	if total > unit.movement_left:
-		return "Nedostatek pohybu."
+		return "Not enough movement."
 	var occupant: Unit = state.unit_at(from)
 	if occupant != null and occupant != unit:
-		return "Cílové pole je obsazené."
+		return "Destination is occupied."
 	return ""
 
 

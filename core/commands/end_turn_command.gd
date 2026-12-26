@@ -4,12 +4,11 @@ extends Command
 
 
 func validate(state: BattleState) -> String:
-	return "" if state.is_started() else "Boj ještě nezačal."
+	if not state.is_started():
+		return "The battle has not started."
+	return "The battle is over." if state.winner() >= 0 else ""
 
 
 func step(state: BattleState) -> bool:
-	state.turn_index = (state.turn_index + 1) % state.turn_order.size()
-	if state.turn_index == 0:
-		state.round_number += 1
-	state.current_unit().start_turn()
+	state.advance_turn()
 	return true

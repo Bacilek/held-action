@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1_21mi7"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_1ctqs"]
+
+[sub_resource type="Resource" id="Resource_41g1a"]
+script = ExtResource("1_21mi7")
+display_name = "Shortsword"
+to_hit = 5
+damage_bonus = 3
+damage_type = "Piercing"
+
+[sub_resource type="Resource" id="Resource_pnm1w"]
+script = ExtResource("1_21mi7")
+display_name = "Shortbow"
+to_hit = 5
+damage_bonus = 3
+damage_type = "Piercing"
+ranged = true
+normal_range = 16
+long_range = 64
+
+[resource]
+script = ExtResource("2_1ctqs")
+display_name = "Skeleton"
+max_hp = 13
+ac = 14
+initiative_bonus = 3
+initiative_group = "skeleton"
+vulnerabilities = PackedStringArray("Bludgeoning")
+immunities = PackedStringArray("Poison")
+attacks = Array[ExtResource("1_21mi7")]([SubResource("Resource_41g1a"), SubResource("Resource_pnm1w")])

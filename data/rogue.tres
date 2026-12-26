@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1_yu1u1"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_w3ono"]
+
+[sub_resource type="Resource" id="Resource_t7phw"]
+script = ExtResource("1_yu1u1")
+display_name = "Shortbow"
+to_hit = 7
+damage_bonus = 4
+damage_type = "Piercing"
+ranged = true
+normal_range = 16
+long_range = 64
+
+[sub_resource type="Resource" id="Resource_miner"]
+script = ExtResource("1_yu1u1")
+display_name = "Shortsword"
+to_hit = 7
+damage_bonus = 4
+damage_type = "Piercing"
+
+[resource]
+script = ExtResource("2_w3ono")
+display_name = "Rogue"
+max_hp = 38
+ac = 16
+initiative_bonus = 4
+death_saves = true
+attacks = Array[ExtResource("1_yu1u1")]([SubResource("Resource_t7phw"), SubResource("Resource_miner")])

@@ -21,6 +21,7 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 - `core/` nesmí záviset na scénách, UI ani grafice.
 - Stav hry se mění jen přes Commandy. Náhoda jen přes seedovaný generátor.
 - GDScript se statickými typy. Identifikátory anglicky.
+- Všechny texty ve hře (GUI, tooltipy, log, chybové hlášky) jsou anglicky. Česky se mluví jen s autorem (komentáře v kódu a dokumentace zůstávají česky).
 - Nevymýšlej Godot API. Když si nejsi jistý, ověř v dokumentaci pro použitou verzi.
 - Neimplementuj nic mimo aktuální úkol.
 - Grafika se řídí `docs/ART.md`. Každý cizí asset zapiš do `ASSETS.md`.
@@ -43,9 +44,12 @@ Poslední aktualizace: 2026-12-26.
 **Hotovo**
 - Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). 
 - Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`.  `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
-- Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. 25 testů prochází. Autor ho zatím neodehrál. Nepřátele zatím ovládá hráč (AI je milník 7).
+- Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. Autor ho vyzkoušel (2026-12-26). Nepřátele zatím ovládá hráč (AI je milník 7).
+- Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). 43 testů prochází. Autor ho zatím neodehrál.
 
 **Rozhodnuto**
+- Hra je celá anglicky.
+- Remízy v iniciativě rozhoduje náhoda (seedovaná).
 - Cover jako v SRD (half, three-quarters, total) v milníku 4; tooltip po najetí ho bude ukazovat, stejně jako terén.
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
 - Commity jdou pod e-mailem z globálního git configu.
@@ -61,13 +65,14 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- Dodge a Disengage (přijdou s útoky a reakcemi).
-- Volba pořadí hráčem při remíze iniciativy (viz `docs/DEVIATIONS.md`).
-- Bonusy iniciativy hrdinů v `game/test_map.gd` jsou vymyšlené, dokud nebudou předpřipravené postavy.
+- Disengage (přijde s reakcemi).
+- Staty hrdinů v `data/` jsou dočasné (level 5, spočítané ze zbraní a zbrojí v SRD, bez class features a species), dokud nebudou předpřipravené postavy.
+- Line of sight: střílí se i přes zdi (milník 4). Další zjednodušení v `docs/DEVIATIONS.md`.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milník 2 a pošle připomínky.
-2. Milník 3: útoky, HP, smrt (přidá Dodge; po něm má být hratelný souboj).
-3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+1. Autor odehraje milník 3 (první celý souboj) a pošle připomínky.
+2. Po milníku 3 pustit `/code-review` (SPEC §11).
+3. Milník 4: line of sight a cover, cover v tooltipu.
+4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

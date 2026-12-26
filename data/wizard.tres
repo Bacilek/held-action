@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1_kddjl"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2_qnfp5"]
+
+[sub_resource type="Resource" id="Resource_rnjys"]
+script = ExtResource("1_kddjl")
+display_name = "Fire Bolt"
+to_hit = 7
+dice_count = 2
+die_size = 10
+damage_type = "Fire"
+ranged = true
+normal_range = 24
+
+[sub_resource type="Resource" id="Resource_i6bj4"]
+script = ExtResource("1_kddjl")
+display_name = "Dagger"
+to_hit = 5
+die_size = 4
+damage_bonus = 2
+damage_type = "Piercing"
+
+[resource]
+script = ExtResource("2_qnfp5")
+display_name = "Wizard"
+max_hp = 32
+ac = 12
+initiative_bonus = 2
+death_saves = true
+attacks = Array[ExtResource("1_kddjl")]([SubResource("Resource_rnjys"), SubResource("Resource_i6bj4")])
