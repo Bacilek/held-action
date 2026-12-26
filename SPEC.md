@@ -33,7 +33,7 @@ Zdroj pravdy je SRD 5.2.1 v `docs/srd/`. Odchylky jsou jen ty z této sekce a za
 - 0 HP: postava padne a hází death saves. Léčení (např. Healing Word) ji zvedne.
 - Domácí pravidlo: každé zvednutí z 0 HP přidá 1 stupeň exhaustion.
 - Tři neúspěšné death saves = trvalá smrt.
-- [OTEVŘENÉ] Náhrada mrtvé postavy (rekruti, jejich level).
+- Za mrtvou postavu přijde rekrut o level níž (nejméně level 1).
 
 ### Odpočinek
 - Herní den = 2 až 3 mise. Mezi misemi short rest, na konci dne long rest.
@@ -44,7 +44,9 @@ Zdroj pravdy je SRD 5.2.1 v `docs/srd/`. Odchylky jsou jen ty z této sekce a za
 - **Strop levelu: 10** (spelly do 5. úrovně). [ODHAD] Když nebude stíhat, snížit na 9.
 - Vertical slice: pevný level 5, bez levelování.
 - Neimplementovat všechny spelly. [ODHAD] 4 až 6 na úroveň spellu a classu, vybrané podle toho, jak se hrají na mapě.
-- [OTEVŘENÉ] Startovní level kampaně, výběr species, tvorba postavy vs. předpřipravené postavy.
+- Kampaň začíná na levelu 1, aby hráč hned nedostal subclassy. Postup na level 2 a 3 je rychlý.
+- Postavy jsou předpřipravené (jméno, species, staty, vzhled dané hrou), bez tvorby postavy.
+- [OTEVŘENÉ] Které species budou mít předpřipravené postavy.
 - [OTEVŘENÉ] Kontrolní spelly: přidávat po jednom a ověřit balanc.
 
 ## 5. Vertical slice (první milník)

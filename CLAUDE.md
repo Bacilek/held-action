@@ -59,7 +59,7 @@ Poslední aktualizace: 2026-12-26.
 - GUT 9.7.1 (nainstaluje se s projektem v milníku 1).
 - `docs/DEVIATIONS.md` vznikne s první odchylkou.
 
-**Otevřené body** (SPEC): název hry, náhrada mrtvých postav, startovní level kampaně, species a tvorba postavy, kontrolní spelly, počet a délka misí.
+**Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
 1. Vyptat se na otevřené body a doplnit `SPEC.md`.
