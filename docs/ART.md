@@ -5,46 +5,25 @@ Cíl: hezká a hlavně konzistentní. Všechny postavy, monstra a mapy musí vyp
 ## Směr
 - Low-poly 3D, izometrická otočná kamera.
 - Stylizované temnější fantasy: postavy s většími hlavami, tlumená paleta, výrazné světlo.
-- Jen zdarma (CC0). Placené verze balíčků se můžou zvážit, až bude projekt vypadat nadějně.
-- 3D modely se negenerují.
+- **Vlastní modely generované Python skripty v Blenderu** (autor rozhodl 2026-12-26, koncept mu přijde nešpatný). Vzhled se bude ladit průběžně.
+- Autorovi se líbí vzhled her XCOM, Tactical Breach Wizards a Day of the Shell. Screeny dodávat nebude.
 
 ## Pravidla konzistence
-- **Jedna rodina modelů.** Postavy, monstra i prostředí primárně z KayKit (CC0, sdílené animace). Jiný zdroj (např. Quaternius) jen po zkoušce vedle KayKit, že sedí proporce a styl.
-- **Sjednocení v enginu.** Jeden společný materiál/shader a jedna paleta pro všechny modely, jedno nastavení světla a post-processingu.
+Konzistence napříč celou hrou je pro autora priorita.
+- **Jeden zdroj.** Všechny postavy, monstra i prostředí ze skriptů v `tools/blender/`, se sdílenými díly, proporcemi a paletou (`PALETTE` v `lineup_test.py`). Žádné ruční úpravy `.blend`, co nejde zopakovat skriptem.
+- **Jedna kostra** a sdílené animace pro všechny humanoidy.
+- **Sjednocení v enginu.** Jedno nastavení světla a post-processingu.
 - **Měřítko.** Jednotné vůči poli 5 ft a velikostním kategoriím.
 - **Čitelnost.** Classa se pozná podle siluety a zbraně. Tým se značí barvou podstavce pod figurkou, model se nepřebarvuje. Efekty kouzel mají barvu podle typu poškození.
+- **Cizí assety** jen výjimečně (CC0), po zkoušce vedle vlastních, se zápisem do `ASSETS.md`.
 
-## Obsazení (zatím neověřené na stažených souborech)
-| Role | Kandidát |
-|---|---|
-| Fighter | KayKit Adventurers: Knight |
-| Rogue | KayKit Adventurers: Rogue |
-| Wizard | KayKit Adventurers: Mage |
-| Cleric | protějšek v balíčku nejspíš není; složit z jiného modelu + štít, palcát, barvy |
-| Nepřátelé, první mise | KayKit Skeletons |
+## Přijetí modelu
+1. Vložit do **lineup scény**: všechny postavy a monstra vedle sebe pod herním světlem.
+2. Screenshot autorovi. Model platí až po jeho schválení.
 
-Nepřátelé se vybírají ze SRD podle toho, pro koho existuje model ve stejném stylu, ne naopak.
+## Současný stav
+- Zkouška vzhledu: `tools/blender/lineup_test.py`, výsledek `docs/art/lineup_test.png`.
+- Zkouška animace: `tools/blender/animate_test.py` (Fighter, idle/walk/attack/death), prohlížeč v `tools/godot_preview/`.
+- Díly mají značku kosti (`bone()`), váhy jsou tuhé (jeden díl = jedna kost), pózy se zadávají v osách modelu.
 
-## Přijetí assetu
-1. Zapsat do `ASSETS.md` (zdroj, licence).
-2. Vložit do **lineup scény**: všechny postavy a monstra vedle sebe pod herním světlem.
-3. Screenshot autorovi. Asset platí až po jeho schválení.
-
-Lineup scénu udělat brzy, hned po milníku 1, aby se styl neřešil pozdě. Společný shader přijde s ní.
-
-## Reference
-Autorovi se líbí vzhled her XCOM, Tactical Breach Wizards a Day of the Shell. Screeny autor dodávat nebude. Konzistence napříč celou hrou je pro autora priorita.
-
-## Zkouška: vlastní modely skriptem (nerozhodnuto)
-Autor zvažuje, že by modely generoval Claude v Blenderu místo CC0 balíčků. To by změnilo `SPEC.md` §8 („3D modely negenerovat“), dokud autor nerozhodne, platí zbytek tohoto dokumentu.
-
-- Skript: `tools/blender/lineup_test.py`, výsledek: `docs/art/lineup_test.png`.
-- Ověřeno: statické figurky ze společných dílů a jedné palety, prostředí z bloků.
-- Ověřeno 2026-12-26: rig, akce idle/walk/attack/death, export do `.glb` a přehrání v Godotu 4.7.2 (`tools/blender/animate_test.py`, `tools/godot_preview/`). Čeká na autorovo hodnocení pohybu.
-- Neověřeno: nehumanoidní monstra, kouzlení, zásah, ostatní classy.
-- Jak na to: díly mají značku kosti (`parts.bone()`), váhy jsou tuhé (jeden díl = jedna kost), pózy se zadávají v osách modelu.
-
-## Zdroje
-- https://kaylousberg.itch.io/kaykit-adventurers
-- https://kaylousberg.itch.io/kaykit-skeletons
-- https://quaternius.com/packs/ultimatemonsters.html
+Známé slabiny: smrt padá jako prkno, v Godotu je obraz plošší a světlejší než v Blenderu, obličeje bez výrazu. Neověřeno: nehumanoidní monstra, animace kouzlení a zásahu.

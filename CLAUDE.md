@@ -23,7 +23,7 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 - GDScript se statickými typy. Identifikátory anglicky.
 - Nevymýšlej Godot API. Když si nejsi jistý, ověř v dokumentaci pro použitou verzi.
 - Neimplementuj nic mimo aktuální úkol.
-- Grafika se řídí `docs/ART.md`. Každý asset zapiš do `ASSETS.md`.
+- Grafika se řídí `docs/ART.md`. Každý cizí asset zapiš do `ASSETS.md`.
 - Repo je veřejné. Nic z `my_input/` do něj nekopíruj doslova ani jako soubor, jen vlastní shrnutí.
 
 ## Kontrola
@@ -44,10 +44,10 @@ Poslední aktualizace: 2026-12-26.
 **Rozhodnuto**
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
 - Commity jdou pod e-mailem z globálního git configu.
-- Grafika: stylizovaný temnější low-poly, nepřátelé podle dostupných assetů, jen zdarma. Placené assety se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
+- Grafika: stylizovaný temnější low-poly, vlastní modely z Blenderu, jen zdarma. Placené věci se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
 
-**Rozpracováno**
-- Zkouška vlastních modelů v Blenderu (viz `docs/ART.md`). Fighter je rozhýbaný a běží v `tools/godot_preview/` (samostatný zkušební projekt, ne hra). Čeká se na autorovo rozhodnutí: vlastní modely, nebo KayKit.
+**Grafika**
+- Vlastní modely z Blenderu (rozhodnuto). Zkušební Godot projekt `tools/godot_preview/` není hra. Další práce na vzhledu až po hratelném základu.
 
 **Prostředí**
 - Blender 5.3.1 (přenosný): `C:\Users\Doupo\Desktop\blender-5.3.1\blender-5.3.1-windows-x64\blender.exe`

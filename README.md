@@ -23,7 +23,7 @@ Nejdřív jedna kvalitní mise (4 hrdinové proti 4 až 6 nepřátelům), potom 
 ## Technologie
 - Godot 4.x, GDScript se statickými typy
 - GUT pro testy
-- Low-poly 3D s CC0 assety
+- Low-poly 3D, vlastní modely generované v Blenderu
 
 ## Struktura
 | Cesta | Obsah |
@@ -31,7 +31,8 @@ Nejdřív jedna kvalitní mise (4 hrdinové proti 4 až 6 nepřátelům), potom 
 | `SPEC.md` | zadání hry |
 | `CLAUDE.md` | pravidla pro vývoj s Claude Code a aktuální stav |
 | `docs/ART.md` | pravidla grafiky |
-| `ASSETS.md` | seznam assetů a licencí |
+| `ASSETS.md` | seznam cizích assetů a licencí |
+| `tools/` | skripty pro modely a zkušební prohlížeč |
 | `my_input/` | autorovy podklady (obsah se necommituje) |
 
 ## Licence a zdroje

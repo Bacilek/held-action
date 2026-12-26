@@ -67,7 +67,7 @@ Zdroj pravdy je SRD 5.2.1 v `docs/srd/`. Odchylky jsou jen ty z této sekce a za
 - **Godot 4.7.x + GDScript se statickými typy.** Novější je 4.8 (prosinec 2026), ale u GUT jsem podporu pro 4.8 nenašel. Na začátku to ověř.
 - Testy: **GUT 9.7.1** (pro Godot 4.7).
 - Verze: Git, pro binární assety Git LFS.
-- Grafika: low-poly 3D, izometrická otočná kamera. CC0 assety (KayKit, Quaternius). Každý asset zapsat do `ASSETS.md` (zdroj, licence). 3D modely negenerovat.
+- Grafika: low-poly 3D, izometrická otočná kamera. Vlastní modely generované skripty v Blenderu (rozhodnuto 2026-12-26), pravidla v `docs/ART.md`. Cizí assety jen výjimečně (CC0) a zapsat do `ASSETS.md` (zdroj, licence).
 - Volitelně Godot MCP server (komunitní, před instalací prověřit).
 
 ## 9. Architektura (návrh)
