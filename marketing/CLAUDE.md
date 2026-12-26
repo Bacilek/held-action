@@ -27,3 +27,4 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 | chase (Skeleton kolem Fightera, opportunity attack) | 01, 02 | 87bdb32 (první), 86feef6 (teď) |
 | ambush (Ready), cover (zeď a úhel) | 01, 02 | 86feef6 |
 | wide (přehled mapy, pozadí tabulky) | 01, 02 | 86feef6 |
+| fireball (Wizard na 4 Skeletony), guardians (Skeleton vejde do aury), HUD s ikonami | 03 | Milník 6c |

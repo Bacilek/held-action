@@ -66,6 +66,8 @@ Poslední aktualizace: 2026-12-26.
 - U reelů: anglicky, jen hra, titulky a efekty, bez obličeje; TTS jen kdyby neznělo roboticky; hudba CC0 přímo ve videu. Název „Held Action“. Nikdy „D&D“ ani „XCOM“.
 - Reel 01 (teaser, 12,8 s): `marketing/reel_01/` (postup v jeho `README.md`), video v `renders/` je jen lokální. Čeká na autorovo posouzení.
 
+- Reel 03 (návrh, 11,5 s): `marketing/reel_03/`, spelly a ikony, čeká na posouzení.
+
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
 - Nízké překážky jsou neprůchozí; některé postavy je budou umět překonat (později).
