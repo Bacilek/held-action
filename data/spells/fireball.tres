@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fireball"
+description = "Explosion (20 ft radius in SRD, halved here): Dexterity save, 8d6 Fire or half. Hits allies too."
+level = 3
+kind = 3
+bonus_action = false
+range_ft = 150
+radius_ft = 20
+dice_count = 8
+die_size = 6
+damage_bonus = 0
+damage_type = "Fire"
+darts = 1

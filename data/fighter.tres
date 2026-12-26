@@ -40,6 +40,7 @@ features = PackedStringArray("weapon_mastery", "second_wind", "tactical_shift", 
 attacks_per_action = 2
 crit_min = 19
 second_wind_uses = 2
+dex_save = 1
 action_surge_uses = 1
 max_hp = 44
 ac = 19

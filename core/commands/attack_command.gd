@@ -45,12 +45,13 @@ func step(state: BattleState) -> bool:
 
 ## Hod na zásah a poškození. Používá ho Attack i reakce.
 static func resolve(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
-		label: String = "") -> void:
+		label: String = "") -> bool:
 	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 
 	# Jednorázové efekty se spotřebují hodem.
 	unit.aimed = false
 	unit.sapped_by = 0
+	target.guided_by = 0
 	if unit.vex_target == target.id:
 		unit.vex_target = 0
 		unit.vex_turns = 0
@@ -69,14 +70,20 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		roll_text += " -> %d" % natural
 	var entry: LogEntry = state.note("%s%s attacks %s (%s)\nAttack " % [
 		label, unit.display_name, target.display_name, attack.display_name])
-	entry.add_value(natural + attack.to_hit, "%s\n%+d attack bonus" % [roll_text, attack.to_hit])
+	var bonus: int = attack.to_hit - unit.d20_penalty()
+	var bonus_text: String = "%s\n%+d attack bonus" % [roll_text, attack.to_hit]
+	if unit.exhaustion > 0:
+		bonus_text += "\n-%d exhaustion" % unit.d20_penalty()
+	entry.add_value(natural + bonus, bonus_text)
 	var cover_text: String = ""
 	if preview.cover != LineOfSight.Cover.NONE:
 		cover_text = " (%s)" % LineOfSight.NAMES[preview.cover]
 	entry.add(" vs AC %d%s: " % [preview.target_ac, cover_text])
-	if not AttackRules.is_hit(natural, attack.to_hit, preview.target_ac):
+	if not AttackRules.is_hit(natural, bonus, preview.target_ac):
 		entry.add("miss")
-		return
+		if attack.cantrip and unit.has("potent_cantrip"):
+			_potent_cantrip(state, unit, target, attack)
+		return false
 
 	var critical: bool = natural >= unit.crit_min or preview.auto_crit
 	var dice: int = attack.dice_count * (2 if critical else 1)
@@ -124,6 +131,22 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		unit.free_movement += unit.half_speed()
 	_cunning_strike(state, unit, target, strike)
 	_mastery(state, unit, target, attack, damage)
+	return true
+
+
+## Evoker: minutý cantrip pořád dá polovinu poškození.
+static func _potent_cantrip(state: BattleState, unit: Unit, target: Unit,
+		attack: AttackData) -> void:
+	var rolls: PackedStringArray = []
+	var raw: int = attack.damage_bonus
+	for i: int in attack.dice_count:
+		var value: int = state.roll(attack.die_size)
+		rolls.append(str(value))
+		raw += value
+	var damage: int = target.modify_damage(raw >> 1, attack.damage_type)
+	state.note("Potent Cantrip: ").add_value(damage, "%dd%d: %s\nhalved" % [
+		attack.dice_count, attack.die_size, " + ".join(rolls)]).add(" " + attack.damage_type)
+	state.damage(target, damage, false)
 
 
 static func _cunning_strike(state: BattleState, unit: Unit, target: Unit,

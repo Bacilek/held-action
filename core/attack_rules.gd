@@ -49,6 +49,8 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 		result.advantage_reasons.append("steady aim")
 	if attacker.vex_target == target.id:
 		result.advantage_reasons.append("vex")
+	if target.guided_by != 0:
+		result.advantage_reasons.append("guiding bolt")
 	if attacker.sapped_by != 0:
 		result.disadvantage_reasons.append("sapped")
 	if target.is_down():
@@ -70,7 +72,8 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 
 	result.mode = int(not result.advantage_reasons.is_empty()) \
 		- int(not result.disadvantage_reasons.is_empty())
-	result.hit_chance = hit_chance(attack.to_hit, result.target_ac, result.mode)
+	result.hit_chance = hit_chance(
+		attack.to_hit - attacker.d20_penalty(), result.target_ac, result.mode)
 	if attacker.has("halfling_luck") and result.mode == 0:
 		# Přehozená jednička: 1/20 šance na druhý pokus.
 		result.hit_chance += result.hit_chance / 20.0

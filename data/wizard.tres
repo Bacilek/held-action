@@ -2,10 +2,15 @@
 
 [ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_kddjl"]
 [ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_qnfp5"]
+[ext_resource type="Resource" path="res://data/spells/magic_missile.tres" id="sp_magic_missile"]
+[ext_resource type="Resource" path="res://data/spells/misty_step.tres" id="sp_misty_step"]
+[ext_resource type="Resource" path="res://data/spells/fireball.tres" id="sp_fireball"]
+[ext_resource type="Script" path="res://core/spell_data.gd" id="sp_script"]
 
 [sub_resource type="Resource" id="Resource_rnjys"]
 script = ExtResource("1_kddjl")
 display_name = "Fire Bolt"
+cantrip = true
 to_hit = 7
 dice_count = 2
 die_size = 10
@@ -25,8 +30,15 @@ damage_type = "Piercing"
 script = ExtResource("2_qnfp5")
 display_name = "Wizard"
 species = "Elf"
+features = PackedStringArray("potent_cantrip")
 max_hp = 32
 ac = 12
 initiative_bonus = 2
 death_saves = true
+spells = Array[ExtResource("sp_script")]([ExtResource("sp_magic_missile"), ExtResource("sp_misty_step"), ExtResource("sp_fireball")])
+spell_slots = PackedInt32Array(4, 3, 2)
+spell_attack = 7
+spell_mod = 4
+save_dc = 15
+dex_save = 2
 attacks = Array[ExtResource("1_kddjl")]([SubResource("Resource_rnjys"), SubResource("Resource_i6bj4")])

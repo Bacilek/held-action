@@ -16,6 +16,12 @@ extends Resource
 @export var save_dc: int
 ## Bonus k Dexterity saving throw.
 @export var dex_save: int
+@export var spells: Array[SpellData]
+## Počet slotů od 1. úrovně.
+@export var spell_slots: PackedInt32Array
+@export var spell_attack: int
+## Modifikátor sesílací ability (léčení).
+@export var spell_mod: int
 @export var max_hp: int = 1
 @export var ac: int = 10
 ## V polích (ft / 5).

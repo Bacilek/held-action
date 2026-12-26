@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Healing Word"
+description = "Heal an ally you can see: 2d4 + 4, plus 2 + slot level (Disciple of Life). Gets a fallen ally up."
+level = 1
+kind = 4
+bonus_action = true
+range_ft = 60
+radius_ft = 0
+dice_count = 2
+die_size = 4
+damage_bonus = 0
+damage_type = ""
+darts = 1

@@ -33,3 +33,9 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Weapon Mastery Push a Sap se uplatní vždy, hráč je neodmítá.
 - Uncanny Dodge předpokládá, že Rogue útočníka vidí (neviditelnost se neřeší).
 - Chybí: Fighter Tactical Mind (ability checky ve hře nejsou), Heroic Inspiration (Human), rasové schopnosti Dwarfa a Elfa kromě HP.
+
+## Spelly (milník 6, rozhodnutí a zjednodušení)
+- Poloměr plochy se krátí stejně jako dostřel (ft / 10): Fireball má 2 pole místo 4. Misty Step je pohyb, nekrátí se.
+- Spell použije nejnižší volný slot dost vysoké úrovně; volba vyššího slotu zatím není. Šipky navíc z vyššího slotu letí na poslední cíl.
+- Sculpt Spells přijde až s levelem 6. Komponenty (V, S, M) se neřeší.
+

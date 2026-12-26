@@ -81,6 +81,7 @@ func heal(unit: Unit, amount: int) -> void:
 		return
 	if unit.hp == 0:
 		_wake(unit, 0)
+		_exhaust(unit)
 	unit.hp = mini(unit.hp + amount, unit.max_hp)
 
 
@@ -98,6 +99,36 @@ func push(source: Unit, target: Unit, squares: int) -> int:
 	if moved > 0:
 		queue_ready_triggers(target, from)
 	return moved
+
+
+## Dexterity saving throw. Na 0 HP automaticky neuspěje, Dodge dává advantage.
+func dex_save(unit: Unit, dc: int, cover_bonus: int) -> bool:
+	if unit.is_down():
+		note("%s fails the Dexterity save (unconscious)." % unit.display_name)
+		return false
+	var natural: int = d20_for(unit)
+	var text: String = "d20: %d" % natural
+	if unit.dodging:
+		var second: int = d20_for(unit)
+		text = "d20 with advantage (dodging): %d, %d" % [natural, second]
+		natural = maxi(natural, second)
+	var total: int = natural + unit.dex_save + cover_bonus - unit.d20_penalty()
+	text += "\n%+d Dex save" % unit.dex_save
+	if cover_bonus > 0:
+		text += "\n+%d cover" % cover_bonus
+	if unit.exhaustion > 0:
+		text += "\n-%d exhaustion" % unit.d20_penalty()
+	var saved: bool = total >= dc
+	note("%s Dexterity save " % unit.display_name).add_value(total, text).add(
+		" vs DC %d: %s" % [dc, "success" if saved else "failure"])
+	return saved
+
+
+func _exhaust(unit: Unit) -> void:
+	unit.exhaustion += 1
+	note("%s gains 1 level of Exhaustion (%d)." % [unit.display_name, unit.exhaustion])
+	if unit.exhaustion >= 6:
+		_die(unit)
 
 
 ## Vítězný tým, nebo -1, dokud boj trvá. Tým bez postavy nad 0 HP prohrál.
@@ -157,6 +188,11 @@ func advance_turn() -> void:
 
 
 func _end_of_turn(unit: Unit) -> void:
+	for other: Unit in units.values():
+		if other.guided_by == unit.id:
+			other.guided_turns -= 1
+			if other.guided_turns <= 0:
+				other.guided_by = 0
 	if unit.vex_turns > 0:
 		unit.vex_turns -= 1
 		if unit.vex_turns == 0:
@@ -176,16 +212,18 @@ func _start_of_turn(starting: Unit) -> void:
 func death_save(unit: Unit, natural: int) -> void:
 	if natural == 20:
 		_wake(unit, 1)
+		_exhaust(unit)
 		note("%s death save " % unit.display_name).add_value(natural, "d20: 20").add(
 			": regains 1 HP")
 		return
-	if natural >= 10:
+	var passed: bool = natural - unit.d20_penalty() >= 10
+	if passed:
 		unit.death_successes += 1
 	else:
 		unit.death_failures += 2 if natural == 1 else 1
 	note("%s death save " % unit.display_name).add_value(natural,
 		"d20: %d\n10 or higher succeeds, 1 counts as two failures" % natural).add(
-		": %s\nSuccesses %d/3, failures %d/3" % ["success" if natural >= 10 else "failure",
+		": %s\nSuccesses %d/3, failures %d/3" % ["success" if passed else "failure",
 		unit.death_successes, mini(unit.death_failures, 3)])
 	if unit.death_failures >= 3:
 		_die(unit)

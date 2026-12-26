@@ -10,6 +10,8 @@ extends Resource
 @export var damage_type: String
 @export var ranged: bool
 @export var finesse: bool
+## Damage cantrip (Potent Cantrip: i při minutí polovina).
+@export var cantrip: bool
 ## Weapon Mastery: "sap", "slow", "vex", "push", nebo prázdné (postava ji neumí využít).
 @export var mastery: String
 ## Hodnoty jako v SRD, ve stopách. U útoku nablízko dosah, u střelby normal range.

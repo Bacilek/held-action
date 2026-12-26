@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Guiding Bolt"
+description = "Spell attack, 4d6 Radiant damage. The next attack against the target has advantage."
+level = 1
+kind = 0
+bonus_action = false
+range_ft = 120
+radius_ft = 0
+dice_count = 4
+die_size = 6
+damage_bonus = 0
+damage_type = "Radiant"
+darts = 1

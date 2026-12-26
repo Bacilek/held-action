@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Magic Missile"
+description = "Three darts that never miss, 1d4 + 1 Force each. Click up to three targets."
+level = 1
+kind = 2
+bonus_action = false
+range_ft = 120
+radius_ft = 0
+dice_count = 1
+die_size = 4
+damage_bonus = 1
+damage_type = "Force"
+darts = 3

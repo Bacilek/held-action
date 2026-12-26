@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Misty Step"
+description = "Teleport up to 30 ft to a space you can see. No opportunity attacks."
+level = 2
+kind = 5
+bonus_action = true
+range_ft = 30
+radius_ft = 0
+dice_count = 0
+die_size = 0
+damage_bonus = 0
+damage_type = ""
+darts = 1

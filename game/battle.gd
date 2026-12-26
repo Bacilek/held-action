@@ -16,6 +16,10 @@ var _paths: Dictionary = {}
 var _busy: bool = false
 var _hud: Hud
 var _attack_index: int = 0
+## Spell, pro který se vybírá cíl, -1 = žádný.
+var _spell_index: int = -1
+## Už vybrané cíle šipek Magic Missile.
+var _picked: Array[Vector2i] = []
 ## Zdi, které jdou zprůhlednit: [MeshInstance3D, AABB].
 var _walls: Array[Array] = []
 var _cursor: MeshInstance3D
@@ -59,6 +63,7 @@ func _ready() -> void:
 	_hud.reaction_mode_cycled.connect(_cycle_mode)
 	_hud.ability_pressed.connect(_use_ability)
 	_hud.strike_cycled.connect(_cycle_strike)
+	_hud.spell_selected.connect(_select_spell)
 	_hud.end_turn_pressed.connect(_end_turn)
 	add_child(_hud)
 	_state.apply(StartBattleCommand.new())
@@ -92,6 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_click(_hovered_cell(click.position))
 			MOUSE_BUTTON_RIGHT:
 				_cancel_area()
+				_cancel_spell()
 			MOUSE_BUTTON_WHEEL_UP:
 				_camera.size = maxf(6.0, _camera.size - 1.0)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -114,11 +120,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					_disengage()
 			KEY_B:
-				_use_ability("second_wind")
+				_class_key("second_wind", 2)
 			KEY_X:
-				_use_ability("action_surge")
+				_class_key("action_surge", 1)
 			KEY_Z:
-				_use_ability("steady_aim")
+				_class_key("steady_aim", 0)
 			KEY_C:
 				_toggle_ready()
 			KEY_Y:
@@ -127,6 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_answer(false)
 			KEY_ESCAPE:
 				_cancel_area()
+				_cancel_spell()
 			KEY_F:
 				if key.shift_pressed:
 					_use_ability("bonus_dash")
@@ -153,7 +160,9 @@ func _click(cell: Vector2i) -> void:
 		return
 	var unit: Unit = _state.current_unit()
 	var target: Unit = _state.unit_at(cell)
-	if _choosing_area:
+	if _spell_index >= 0:
+		_pick_spell_target(cell)
+	elif _choosing_area:
 		if _state.apply(ReadyCommand.new(unit.id, _attack_index, cell)).is_empty():
 			_choosing_area = false
 			_refresh()
@@ -236,6 +245,9 @@ func _cycle_mode(type: Reaction.Type) -> void:
 func _update_area_preview(centre: Vector2i) -> void:
 	for child: Node in _area_preview.get_children():
 		child.queue_free()
+	if _spell_index >= 0:
+		_preview_explosion(centre)
+		return
 	if not _choosing_area or not _state.grid.is_inside(centre):
 		return
 	var unit: Unit = _state.current_unit()
@@ -263,6 +275,66 @@ func _cycle_strike() -> void:
 	var unit: Unit = _state.current_unit()
 	var next: int = (unit.cunning_strike + 1) % Unit.CUNNING_STRIKE_NAMES.size()
 	_do(SetCunningStrikeCommand.new(unit.id, next as Unit.CunningStrike))
+
+
+## Klávesy Z, X, B: u sesilatele spell, jinak schopnost class.
+func _class_key(ability: String, spell_index: int) -> void:
+	if _state.current_unit().spells.is_empty():
+		_use_ability(ability)
+	else:
+		_select_spell(spell_index)
+
+
+func _select_spell(index: int) -> void:
+	if _busy:
+		return
+	var unit: Unit = _state.current_unit()
+	if index >= unit.spells.size() or index == _spell_index \
+			or not SpellRules.check_cast(_state, unit, unit.spells[index]).is_empty():
+		_spell_index = -1
+	else:
+		_spell_index = index
+		_choosing_area = false
+	_picked.clear()
+	_refresh()
+
+
+func _cancel_spell() -> void:
+	if _spell_index >= 0:
+		_spell_index = -1
+		_picked.clear()
+		_refresh()
+
+
+func _pick_spell_target(cell: Vector2i) -> void:
+	var unit: Unit = _state.current_unit()
+	var spell: SpellData = unit.spells[_spell_index]
+	if not SpellRules.check_target(_state, unit, spell, cell).is_empty():
+		return
+	_picked.append(cell)
+	if spell.kind == SpellData.Kind.DARTS and _picked.size() < spell.darts:
+		_refresh()
+		return
+	var command := CastSpellCommand.new(unit.id, _spell_index, _picked.duplicate())
+	_spell_index = -1
+	_picked.clear()
+	_do(command)
+
+
+func _preview_explosion(centre: Vector2i) -> void:
+	var unit: Unit = _state.current_unit()
+	var spell: SpellData = unit.spells[_spell_index]
+	if spell.kind != SpellData.Kind.AREA_SAVE \
+			or not SpellRules.check_target(_state, unit, spell, centre).is_empty():
+		return
+	var radius: int = spell.radius_squares()
+	for y: int in range(centre.y - radius, centre.y + radius + 1):
+		for x: int in range(centre.x - radius, centre.x + radius + 1):
+			var cell := Vector2i(x, y)
+			if _state.grid.is_inside(cell) and not _state.grid.is_wall(cell) \
+					and LineOfSight.check(_state.grid, centre, cell).cover != LineOfSight.Cover.TOTAL:
+				_add_box(_area_preview, _to_world(cell) + Vector3(0, 0.05, 0),
+					Vector3(0.9, 0.02, 0.9), Color(BLOCKED_COLOR, 0.55))
 
 
 ## Při dotazu na reakci najede kamera na spouštěč, pak se vrátí.
@@ -315,6 +387,8 @@ func _end_turn() -> void:
 	if not _busy and _state.apply(EndTurnCommand.new()).is_empty():
 		_attack_index = 0
 		_choosing_area = false
+		_spell_index = -1
+		_picked.clear()
 		_refresh()
 
 
@@ -341,7 +415,7 @@ func _restart() -> void:
 func _refresh() -> void:
 	var unit: Unit = _state.current_unit()
 	var active: bool = _state.check_actor(unit.id).is_empty()
-	_paths = Pathfinder.reachable(_state, unit) if active else {}
+	_paths = Pathfinder.reachable(_state, unit) if active and _spell_index < 0 else {}
 	_clear_highlights()
 	for other: Unit in _state.units.values():
 		_update_unit(other)
@@ -349,7 +423,8 @@ func _refresh() -> void:
 		# Odstrčení posune postavu bez animace pohybu.
 		if not _busy and other != _moving:
 			_unit_nodes[other.id].position = _to_world(other.cell)
-		if active and AttackCommand.new(unit.id, other.id, _attack_index).validate(_state).is_empty():
+		if active and _spell_index < 0 \
+				and AttackCommand.new(unit.id, other.id, _attack_index).validate(_state).is_empty():
 			var preview: AttackRules.Preview = AttackRules.preview(
 				_state, unit, other, unit.attacks[_attack_index])
 			_add_box(_highlights, _to_world(other.cell) + Vector3(0, 0.02, 0),
@@ -360,7 +435,7 @@ func _refresh() -> void:
 			Color(TEAM_COLORS[unit.team], 0.5))
 	_add_box(_highlights, _to_world(unit.cell) + Vector3(0, 0.01, 0), Vector3(0.95, 0.02, 0.95),
 		Color("#e8c15a"))
-	if active:
+	if active and _spell_index < 0:
 		_show_range(unit)
 	for other: Unit in _state.units.values():
 		if other.ready_attack >= 0 and not other.is_down():
@@ -368,7 +443,10 @@ func _refresh() -> void:
 					other, other.attacks[other.ready_attack], other.ready_centre):
 				_add_box(_highlights, _to_world(cell) + Vector3(0, 0.03, 0),
 					Vector3(0.9, 0.02, 0.9), Color(READY_COLOR, 0.35))
-	_hud.show_state(_state, _attack_index)
+	if _spell_index >= 0:
+		_show_spell_targets(unit, unit.spells[_spell_index])
+	_hud.show_state(_state, _attack_index, _spell_index)
+	_hud.show_hint(_spell_hint())
 	_hud.show_prompt(_prompt_text())
 	_focus_camera()
 
@@ -468,6 +546,8 @@ func _show_range(unit: Unit) -> void:
 func _tooltip_for(cell: Vector2i) -> String:
 	if _state.grid.is_wall(cell):
 		return "Wall\nImpassable"
+	if _spell_index >= 0:
+		return _spell_tooltip(cell)
 	if _choosing_area:
 		return "Ready: watch this area\nClick to confirm, right click to cancel"
 	if _state.grid.is_low(cell):
@@ -563,6 +643,10 @@ func _conditions(unit: Unit) -> PackedStringArray:
 		result.append("Sapped")
 	if unit.slowed_by != 0:
 		result.append("Slowed")
+	if unit.guided_by != 0:
+		result.append("Guiding Bolt")
+	if unit.exhaustion > 0:
+		result.append("Exhaustion %d" % unit.exhaustion)
 	return result
 
 
@@ -649,6 +733,9 @@ func _update_unit(unit: Unit) -> void:
 
 func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
 	var label := _unit_nodes[target.id].get_node("Odds") as Label3D
+	if _spell_index >= 0:
+		_update_spell_odds(label, unit, target, unit.spells[_spell_index])
+		return
 	label.visible = active and target.team != unit.team \
 		and AttackCommand.new(unit.id, target.id, _attack_index).validate(_state).is_empty()
 	if not label.visible:
@@ -657,6 +744,95 @@ func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
 		_state, unit, target, unit.attacks[_attack_index])
 	label.text = "%d%%" % roundi(preview.hit_chance * 100.0)
 	label.modulate = DISADVANTAGE_COLOR if preview.mode < 0 else NORMAL_COLOR
+
+
+## Šance u cílů vybraného spellu: zásah, neúspěšný save, nebo počet šipek.
+func _update_spell_odds(label: Label3D, unit: Unit, target: Unit, spell: SpellData) -> void:
+	label.visible = not target.dead \
+		and SpellRules.check_target(_state, unit, spell, target.cell).is_empty() \
+		and spell.kind in [SpellData.Kind.ATTACK, SpellData.Kind.SAVE, SpellData.Kind.DARTS]
+	if not label.visible:
+		return
+	label.modulate = NORMAL_COLOR
+	match spell.kind:
+		SpellData.Kind.ATTACK:
+			var preview: AttackRules.Preview = AttackRules.preview(
+				_state, unit, target, SpellRules.as_attack(unit, spell))
+			label.text = "%d%%" % roundi(preview.hit_chance * 100.0)
+			if preview.mode < 0:
+				label.modulate = DISADVANTAGE_COLOR
+		SpellData.Kind.SAVE:
+			label.text = "%d%%" % roundi(SpellRules.fail_chance(unit, target, 0) * 100.0)
+		SpellData.Kind.DARTS:
+			var darts: int = _picked.count(target.cell)
+			label.text = "100%" if darts == 0 else "x%d" % darts
+
+
+## Pole, na která jde spell zamířit.
+func _show_spell_targets(unit: Unit, spell: SpellData) -> void:
+	for y: int in _state.grid.size.y:
+		for x: int in _state.grid.size.x:
+			var cell := Vector2i(x, y)
+			if not SpellRules.check_target(_state, unit, spell, cell).is_empty():
+				continue
+			if spell.kind in [SpellData.Kind.AREA_SAVE, SpellData.Kind.TELEPORT]:
+				_add_box(_highlights, _to_world(cell) + Vector3(0, 0.04, 0),
+					Vector3(0.16, 0.02, 0.16), READY_COLOR)
+			else:
+				_add_box(_highlights, _to_world(cell) + Vector3(0, 0.02, 0),
+					Vector3(0.95, 0.02, 0.95), Color(READY_COLOR, 0.8))
+
+
+func _spell_hint() -> String:
+	if _spell_index < 0:
+		return ""
+	var spell: SpellData = _state.current_unit().spells[_spell_index]
+	var what: String = "choose a target"
+	match spell.kind:
+		SpellData.Kind.DARTS:
+			what = "choose a target for dart %d of %d" % [_picked.size() + 1, spell.darts]
+		SpellData.Kind.AREA_SAVE:
+			what = "choose the centre of the explosion"
+		SpellData.Kind.TELEPORT:
+			what = "choose where to teleport"
+	return "%s: %s. Right click to cancel." % [spell.display_name, what]
+
+
+## Tooltip při míření spellem.
+func _spell_tooltip(cell: Vector2i) -> String:
+	var unit: Unit = _state.current_unit()
+	var spell: SpellData = unit.spells[_spell_index]
+	var error: String = SpellRules.check_target(_state, unit, spell, cell)
+	if not error.is_empty():
+		return "%s: %s" % [spell.display_name, error]
+	var lines: PackedStringArray = [spell.display_name]
+	var target: Unit = _state.unit_at(cell)
+	match spell.kind:
+		SpellData.Kind.ATTACK:
+			var preview: AttackRules.Preview = AttackRules.preview(
+				_state, unit, target, SpellRules.as_attack(unit, spell))
+			lines.append("%d%% to hit (d20%+d vs AC %d), %dd%d %s" % [
+				roundi(preview.hit_chance * 100.0), unit.spell_attack, preview.target_ac,
+				spell.dice_count, spell.die_size, spell.damage_type])
+		SpellData.Kind.SAVE:
+			lines.append("%d%% to fail Dex save (DC %d), %dd%d %s" % [
+				roundi(SpellRules.fail_chance(unit, target, 0) * 100.0), unit.spell_dc,
+				spell.dice_count, spell.die_size, spell.damage_type])
+		SpellData.Kind.DARTS:
+			lines.append("Never misses, 1d4+1 Force per dart")
+		SpellData.Kind.HEAL:
+			lines.append("Heal %s (%d/%d HP)" % [target.display_name, target.hp, target.max_hp])
+		SpellData.Kind.AREA_SAVE:
+			for victim: Unit in SpellRules.units_in_area(_state, spell, cell):
+				var cover: LineOfSight.Cover = LineOfSight.check(
+					_state.grid, cell, victim.cell).cover
+				lines.append("%s%s: %d%% to fail Dex save" % [victim.display_name,
+					" (ALLY)" if victim.team == unit.team else "",
+					roundi(SpellRules.fail_chance(unit, victim,
+						LineOfSight.AC_BONUS[cover]) * 100.0)])
+			lines.append("%dd%d %s, half on a save" % [
+				spell.dice_count, spell.die_size, spell.damage_type])
+	return "\n".join(lines)
 
 
 func _add_box(parent: Node, at: Vector3, box_size: Vector3, color: Color) -> MeshInstance3D:

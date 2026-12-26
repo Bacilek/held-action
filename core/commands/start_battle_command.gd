@@ -16,7 +16,7 @@ func step(state: BattleState) -> bool:
 	for unit: Unit in state.units.values():
 		# Stejné nestvůry mají společný hod.
 		if unit.initiative_group.is_empty():
-			unit.initiative = _roll(state, unit) + unit.initiative_bonus
+			unit.initiative = _roll(state, unit) + unit.initiative_bonus - unit.d20_penalty()
 		else:
 			if not group_rolls.has(unit.initiative_group):
 				group_rolls[unit.initiative_group] = state.roll_d20() + unit.initiative_bonus

@@ -53,6 +53,18 @@ var second_wind_uses: int = 0
 var action_surge_uses: int = 0
 var dex_save: int = 0
 var save_dc: int = 10
+var spells: Array[SpellData] = []
+var spell_slots: PackedInt32Array = []
+var spell_attack: int = 0
+var spell_dc: int = 10
+var spell_mod: int = 0
+## V tomhle tahu už padl spell slot.
+var slot_spent: bool = false
+## Guiding Bolt: kdo postavu označil a kolik konců jeho tahu to ještě vydrží.
+var guided_by: int = 0
+var guided_turns: int = 0
+## Domácí pravidlo: každé zvednutí z 0 HP přidá stupeň.
+var exhaustion: int = 0
 ## Pohyb zdarma, který nevyvolá opportunity attack (Tactical Shift, Withdraw).
 var free_movement: int = 0
 var moved: bool = false
@@ -90,6 +102,7 @@ func start_turn() -> void:
 	moved = false
 	aimed = false
 	attacks_left = 0
+	slot_spent = false
 	action_available = true
 	bonus_action_available = true
 	reaction_available = true
@@ -119,6 +132,12 @@ func apply_stats(stats: UnitStats) -> void:
 	action_surge_uses = stats.action_surge_uses
 	dex_save = stats.dex_save
 	save_dc = stats.save_dc
+	spells = stats.spells
+	# Kopie: sloty se během boje utrácí.
+	spell_slots = stats.spell_slots.duplicate()
+	spell_attack = stats.spell_attack
+	spell_dc = stats.save_dc
+	spell_mod = stats.spell_mod
 
 
 func has(feature: String) -> bool:
@@ -126,7 +145,13 @@ func has(feature: String) -> bool:
 
 
 func current_speed() -> int:
-	return maxi(speed - (SLOW_SQUARES if slowed_by != 0 else 0), 0)
+	# Exhaustion ubírá 5 ft (jedno pole) za stupeň.
+	return maxi(speed - (SLOW_SQUARES if slowed_by != 0 else 0) - exhaustion, 0)
+
+
+## Exhaustion ubírá 2 od každého D20 testu za stupeň.
+func d20_penalty() -> int:
+	return 2 * exhaustion
 
 
 func half_speed() -> int:

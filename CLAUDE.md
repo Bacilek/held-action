@@ -56,6 +56,9 @@ Poslední aktualizace: 2026-12-26.
 
 - UI po připomínkách (2026-12-26): ikony v `ui/icons/*.svg` (vlastní, jméno = id akce nebo útoku), panely Attacks / Class / General / Turn s pevným počtem míst, tooltipy na tlačítkách, % na zásah trvale nad nepřáteli. Autor: reakce a opportunity attacky mechanicky fungují dobře, graficky slabé (milník 8).
 
+- Milník 6b a první spelly (2026-12-26): sloty 4/3/2, jeden slot za tah, Dex save, plocha, teleport, exhaustion. Sacred Flame, Guiding Bolt, Healing Word (Cleric), Magic Missile, Misty Step, Fireball (Wizard). 98 testů. Autor neodehrál.
+- Otevřená otázka na autora: diagonální sousedé s jednou zdí v rohu mají half cover (SRD způsob nepopisuje). Nechat, nebo u melee na sousední pole ignorovat?
+
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
 - Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.
@@ -91,8 +94,7 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Milník 6b: základ pro spelly (sloty 4/3/2, Magic action, saving throws, plošné efekty, concentration).
-2. Milník 6c: spelly po jednom v pořadí ze SPEC §4 (rozhodnutá první sada).
-3. Po spellech návrh reelu (`marketing/CLAUDE.md`).
-4. Autor odehraje milník 5 a 6a a pošle připomínky.
-5. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+1. Zbytek první sady: Bless a Spirit Guardians (concentration), Shield (reakce při zásahu). Counterspell až bude nepřítel, který kouzlí (zeptat se).
+2. Po dokončení milníku 6 návrh reelu (`marketing/CLAUDE.md`).
+3. Autor odehraje milník 5 a 6 a pošle připomínky.
+4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

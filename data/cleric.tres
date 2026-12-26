@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_m63pb"]
 [ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_kyyxg"]
+[ext_resource type="Resource" path="res://data/spells/sacred_flame.tres" id="sp_sacred_flame"]
+[ext_resource type="Resource" path="res://data/spells/guiding_bolt.tres" id="sp_guiding_bolt"]
+[ext_resource type="Resource" path="res://data/spells/healing_word.tres" id="sp_healing_word"]
+[ext_resource type="Script" path="res://core/spell_data.gd" id="sp_script"]
 
 [sub_resource type="Resource" id="Resource_o6x8k"]
 script = ExtResource("1_m63pb")
@@ -14,7 +18,13 @@ damage_type = "Bludgeoning"
 script = ExtResource("2_kyyxg")
 display_name = "Cleric"
 species = "Dwarf"
+features = PackedStringArray("disciple_of_life")
 max_hp = 43
 ac = 18
 death_saves = true
+spells = Array[ExtResource("sp_script")]([ExtResource("sp_sacred_flame"), ExtResource("sp_guiding_bolt"), ExtResource("sp_healing_word")])
+spell_slots = PackedInt32Array(4, 3, 2)
+spell_attack = 7
+spell_mod = 4
+save_dc = 15
 attacks = Array[ExtResource("1_m63pb")]([SubResource("Resource_o6x8k")])

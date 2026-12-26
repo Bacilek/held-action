@@ -30,6 +30,7 @@ species = "Halfling"
 features = PackedStringArray("weapon_mastery", "cunning_action", "steady_aim", "cunning_strike", "uncanny_dodge", "halfling_luck")
 sneak_dice = 3
 save_dc = 15
+dex_save = 7
 max_hp = 38
 ac = 16
 initiative_bonus = 4

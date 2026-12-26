@@ -15,6 +15,7 @@ signal reaction_answered(use_reaction: bool)
 signal reaction_mode_cycled(type: Reaction.Type)
 signal ability_pressed(ability: String)
 signal strike_cycled
+signal spell_selected(index: int)
 
 ## Schopnosti class: popisek klávesy a vysvětlení.
 const ABILITIES: Dictionary = {
@@ -47,9 +48,12 @@ var _order := RichTextLabel.new()
 var _log_panel := PanelContainer.new()
 var _log := RichTextLabel.new()
 var _logged: int = 0
+var _help := Label.new()
 var _bar := HBoxContainer.new()
 var _attacks: HBoxContainer
 var _abilities: HBoxContainer
+var _spells: HBoxContainer
+var _spell_panel: Control
 var _general: HBoxContainer
 var _turn: HBoxContainer
 var _mode_row := HBoxContainer.new()
@@ -86,12 +90,13 @@ func _ready() -> void:
 	bottom.offset_top = -20.0
 	bottom.offset_bottom = -20.0
 	add_child(bottom)
-	var help := Label.new()
-	help.text = HELP
-	bottom.add_child(help)
+	_help.text = HELP
+	bottom.add_child(_help)
 	bottom.add_child(_bar)
 	_attacks = _panel("Attacks", 3)
 	_abilities = _panel("Class", 3)
+	_spells = _panel("Spells", 3)
+	_spell_panel = _spells.get_parent().get_parent()
 	_general = _panel("General", GENERAL.size())
 	_turn = _panel("Turn", 1)
 	var signals: Dictionary = {"dash": dash_pressed, "dodge": dodge_pressed,
@@ -178,7 +183,7 @@ func _ready() -> void:
 	add_child(_tooltip)
 
 
-func show_state(state: BattleState, attack_index: int) -> void:
+func show_state(state: BattleState, attack_index: int, spell_index: int = -1) -> void:
 	var unit: Unit = state.current_unit()
 	var active: bool = state.check_actor(unit.id).is_empty()
 	_status.text = "Round %d, turn: %s\nHP %d/%d   AC %d\nMovement %d ft (Speed %d ft)\nAction: %s\nBonus action: %s\nReaction: %s" % [
@@ -203,6 +208,7 @@ func show_state(state: BattleState, attack_index: int) -> void:
 		button.pressed.connect(attack_selected.emit.bind(i))
 		_attacks.add_child(button)
 
+	_show_spells(state, unit, spell_index)
 	var has_action: bool = active and unit.action_available
 	_general_buttons["dash"].disabled = not has_action
 	_general_buttons["dodge"].disabled = not has_action
@@ -218,6 +224,8 @@ func show_state(state: BattleState, attack_index: int) -> void:
 	_strike.text = "Cunning Strike: " + Unit.CUNNING_STRIKE_NAMES[unit.cunning_strike]
 	_strike.disabled = state.is_paused()
 	_show_abilities(unit, active)
+	_abilities.get_parent().get_parent().visible = unit.spells.is_empty()
+	_spell_panel.visible = not unit.spells.is_empty()
 	_end_turn.disabled = winner >= 0 or state.is_paused()
 	_restart.visible = winner >= 0
 	_end_turn.visible = winner < 0
@@ -265,6 +273,10 @@ static func _bbcode(entry: LogEntry) -> String:
 	return result
 
 
+func show_hint(text: String) -> void:
+	_help.text = HELP if text.is_empty() else text
+
+
 ## Prázdný text dotaz schová.
 func show_prompt(text: String) -> void:
 	_prompt.visible = not text.is_empty()
@@ -281,6 +293,28 @@ func show_tooltip(text: String, at: Vector2) -> void:
 	_tooltip.reset_size()
 	var limit: Vector2 = get_viewport().get_visible_rect().size - _tooltip.size
 	_tooltip.position = (at + Vector2(18, 18)).min(limit)
+
+
+func _show_spells(state: BattleState, unit: Unit, selected: int) -> void:
+	for child: Node in _spells.get_children():
+		_spells.remove_child(child)
+		child.queue_free()
+	var keys: Array[String] = ["Z", "X", "B"]
+	for i: int in unit.spells.size():
+		var spell: SpellData = unit.spells[i]
+		var reason: String = SpellRules.check_cast(state, unit, spell)
+		var hint: String = "%s (%s, %s)\n%s\nRange %d ft" % [spell.display_name,
+			"cantrip" if spell.level == 0 else "level %d" % spell.level,
+			"bonus action" if spell.bonus_action else "action", spell.description,
+			spell.range_squares() * 5]
+		if not reason.is_empty():
+			hint += "\n" + reason
+		var button: Button = _icon_button(spell.display_name.to_snake_case(), keys[i], hint)
+		button.toggle_mode = true
+		button.button_pressed = i == selected
+		button.disabled = not reason.is_empty()
+		button.pressed.connect(spell_selected.emit.bind(i))
+		_spells.add_child(button)
 
 
 ## Zobrazí jen schopnosti, které postava má.
@@ -302,6 +336,13 @@ func _show_abilities(unit: Unit, active: bool) -> void:
 
 static func _resources(unit: Unit) -> String:
 	var lines: PackedStringArray = []
+	if not unit.spells.is_empty():
+		var slots: PackedStringArray = []
+		for i: int in unit.spell_slots.size():
+			slots.append("L%d: %d" % [i + 1, unit.spell_slots[i]])
+		lines.append("Spell slots  " + "  ".join(slots))
+	if unit.exhaustion > 0:
+		lines.append("Exhaustion: %d" % unit.exhaustion)
 	if unit.attacks_left > 0:
 		lines.append("Attacks left: %d" % unit.attacks_left)
 	if unit.free_movement > 0:

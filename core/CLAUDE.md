@@ -7,7 +7,8 @@ Pravidla hry bez scén, UI a grafiky. Testy v `tests/`.
 - `Grid` zná zdi, nízké překážky a těžký terén, obsazenost a spojence řeší `BattleState.enter_cost`.
 - Class features jsou názvy v `UnitStats.features` (`Unit.has()`), čísla (počet útoků, crit, Sneak Attack, DC) jsou pole ve `.tres`. Hody postav přes `BattleState.d20_for()` (Halfling Luck).
 - Uncanny Dodge je reakce, která drží zásah: poškození se uplatní až po odpovědi (`_decline` = plné).
-- Zatím chybí: Incapacitated a velikosti při průchodu postavami.
+- Spelly jsou `SpellData` v `data/spells/`. Cíle a sloty kontroluje `SpellRules` (ptá se UI i `CastSpellCommand`), spell útoky jdou přes `AttackCommand.resolve`, saves přes `BattleState.dex_save()`. Zvednutí z 0 HP přidá exhaustion.
+- Zatím chybí: concentration, Incapacitated a velikosti při průchodu postavami.
 - Náhoda jen přes `BattleState.roll()` / `roll_d20()` (seed v konstruktoru).
 - Pohyb a akce nejdřív volají `BattleState.check_actor()`. Začátek tahu a death save řeší `BattleState.advance_turn()`.
 - Čísla útoku (dosah, advantage, šance) počítá jen `AttackRules.preview()`, aby UI a `AttackCommand` nemohly ukazovat něco jiného.
