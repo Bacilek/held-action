@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1_08dje"]
 [ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2_pxr1x"]
+[ext_resource type="Script" uid="uid://bh825ids0d72r" path="res://core/spell_data.gd" id="3_pxr1x"]
 
 [sub_resource type="Resource" id="Resource_8ilbq"]
 script = ExtResource("1_08dje")
@@ -40,8 +41,8 @@ features = PackedStringArray("weapon_mastery", "second_wind", "tactical_shift", 
 attacks_per_action = 2
 crit_min = 19
 second_wind_uses = 2
-dex_save = 1
 action_surge_uses = 1
+dex_save = 1
 max_hp = 44
 ac = 19
 initiative_bonus = 1

@@ -131,6 +131,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_answer(true)
 			KEY_N:
 				_answer(false)
+			KEY_H:
+				_select_spell(3)
+			KEY_J:
+				_select_spell(4)
 			KEY_ESCAPE:
 				_cancel_area()
 				_cancel_spell()
@@ -296,6 +300,11 @@ func _select_spell(index: int) -> void:
 		_spell_index = index
 		_choosing_area = false
 	_picked.clear()
+	# Aura je kolem sesilatele, cíl se nevybírá.
+	if _spell_index >= 0 and unit.spells[_spell_index].kind == SpellData.Kind.GUARDIANS:
+		_spell_index = -1
+		_do(CastSpellCommand.new(unit.id, index, [unit.cell]))
+		return
 	_refresh()
 
 
@@ -311,10 +320,23 @@ func _pick_spell_target(cell: Vector2i) -> void:
 	var spell: SpellData = unit.spells[_spell_index]
 	if not SpellRules.check_target(_state, unit, spell, cell).is_empty():
 		return
-	_picked.append(cell)
-	if spell.kind == SpellData.Kind.DARTS and _picked.size() < spell.darts:
-		_refresh()
-		return
+	if spell.kind == SpellData.Kind.BLESS:
+		# Druhé kliknutí na vybraného spojence sešle hned.
+		if not _picked.has(cell):
+			_picked.append(cell)
+			var allies: int = 0
+			for other: Unit in _state.units.values():
+				if SpellRules.check_target(_state, unit, spell, other.cell).is_empty() \
+						and not other.dead:
+					allies += 1
+			if _picked.size() < mini(spell.darts, allies):
+				_refresh()
+				return
+	else:
+		_picked.append(cell)
+		if spell.kind == SpellData.Kind.DARTS and _picked.size() < spell.darts:
+			_refresh()
+			return
 	var command := CastSpellCommand.new(unit.id, _spell_index, _picked.duplicate())
 	_spell_index = -1
 	_picked.clear()
@@ -361,6 +383,9 @@ func _prompt_text() -> String:
 		return ""
 	var reactor: Unit = _state.get_unit(reaction.reactor_id)
 	var target: Unit = _state.get_unit(reaction.target_id)
+	if reaction.type == Reaction.Type.SHIELD:
+		return "%s hits %s for %d damage.\nCast Shield? The attack would miss." % [
+			target.display_name, reactor.display_name, reaction.damage]
 	if reaction.type == Reaction.Type.UNCANNY_DODGE:
 		return "%s hits %s for %d damage.\nUse Uncanny Dodge to halve it?" % [
 			target.display_name, reactor.display_name, reaction.damage]
@@ -430,6 +455,9 @@ func _refresh() -> void:
 			_add_box(_highlights, _to_world(other.cell) + Vector3(0, 0.02, 0),
 				Vector3(0.95, 0.02, 0.95),
 				Color(DISADVANTAGE_COLOR if preview.mode < 0 else BLOCKED_COLOR, 0.8))
+	for caster: Unit in _state.units.values():
+		if caster.concentration == "spirit_guardians":
+			_show_aura(caster)
 	for cell: Vector2i in _paths:
 		_add_box(_highlights, _to_world(cell) + Vector3(0, 0.01, 0), Vector3(0.82, 0.02, 0.82),
 			Color(TEAM_COLORS[unit.team], 0.5))
@@ -506,7 +534,7 @@ func _update_aim(cell: Vector2i) -> void:
 	if blocked or not preview.in_range:
 		color = BLOCKED_COLOR
 	var from: Vector3 = _grid_to_world(preview.origin) + Vector3(0, 0.75, 0)
-	var to: Vector3 = _grid_to_world(preview.blocked_at if blocked else Vector2(target.cell)) \
+	var to: Vector3 = _grid_to_world(preview.blocked_at if blocked else preview.aim) \
 		+ Vector3(0, 0.75, 0)
 	var line: MeshInstance3D = _add_box(_aim, (from + to) / 2.0,
 		Vector3(0.06, 0.06, from.distance_to(to)), color)
@@ -647,6 +675,12 @@ func _conditions(unit: Unit) -> PackedStringArray:
 		result.append("Guiding Bolt")
 	if unit.exhaustion > 0:
 		result.append("Exhaustion %d" % unit.exhaustion)
+	if unit.blessed_by != 0:
+		result.append("Blessed")
+	if unit.shielded:
+		result.append("Shield")
+	if not unit.concentration.is_empty():
+		result.append("Concentrating")
 	return result
 
 
@@ -768,6 +802,18 @@ func _update_spell_odds(label: Label3D, unit: Unit, target: Unit, spell: SpellDa
 			label.text = "100%" if darts == 0 else "x%d" % darts
 
 
+func _show_aura(caster: Unit) -> void:
+	var radius: int = _state.aura_radius(caster)
+	for y: int in range(caster.cell.y - radius, caster.cell.y + radius + 1):
+		for x: int in range(caster.cell.x - radius, caster.cell.x + radius + 1):
+			var cell := Vector2i(x, y)
+			if _state.grid.is_inside(cell) and not _state.grid.is_wall(cell) \
+					and LineOfSight.check(_state.grid, caster.cell, cell).cover \
+					!= LineOfSight.Cover.TOTAL:
+				_add_box(_highlights, _to_world(cell) + Vector3(0, 0.035, 0),
+					Vector3(0.9, 0.02, 0.9), Color("#ffe58a", 0.3))
+
+
 ## Pole, na která jde spell zamířit.
 func _show_spell_targets(unit: Unit, spell: SpellData) -> void:
 	for y: int in _state.grid.size.y:
@@ -791,6 +837,9 @@ func _spell_hint() -> String:
 	match spell.kind:
 		SpellData.Kind.DARTS:
 			what = "choose a target for dart %d of %d" % [_picked.size() + 1, spell.darts]
+		SpellData.Kind.BLESS:
+			what = "choose up to %d allies (%d chosen, click one again to cast)" % [
+				spell.darts, _picked.size()]
 		SpellData.Kind.AREA_SAVE:
 			what = "choose the centre of the explosion"
 		SpellData.Kind.TELEPORT:
@@ -820,6 +869,8 @@ func _spell_tooltip(cell: Vector2i) -> String:
 				spell.dice_count, spell.die_size, spell.damage_type])
 		SpellData.Kind.DARTS:
 			lines.append("Never misses, 1d4+1 Force per dart")
+		SpellData.Kind.BLESS:
+			lines.append("Bless %s" % target.display_name)
 		SpellData.Kind.HEAL:
 			lines.append("Heal %s (%d/%d HP)" % [target.display_name, target.hp, target.max_hp])
 		SpellData.Kind.AREA_SAVE:

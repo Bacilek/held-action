@@ -2,10 +2,10 @@ class_name Reaction
 extends RefCounted
 ## Spuštěná reakce, která čeká na vyřešení.
 
-enum Type { OPPORTUNITY, READY, UNCANNY_DODGE }
+enum Type { OPPORTUNITY, READY, UNCANNY_DODGE, SHIELD }
 enum Mode { ASK, AUTO, NEVER }
 
-const TYPE_NAMES: Array[String] = ["Opportunity attack", "Readied attack", "Uncanny Dodge"]
+const TYPE_NAMES: Array[String] = ["Opportunity attack", "Readied attack", "Uncanny Dodge", "Shield"]
 const MODE_NAMES: Array[String] = ["Ask", "Auto", "Never"]
 
 var type: Type

@@ -21,7 +21,14 @@ func validate(state: BattleState) -> String:
 	var error: String = SpellRules.check_cast(state, caster, spell)
 	if not error.is_empty():
 		return error
-	if cells.size() != (spell.darts if spell.kind == SpellData.Kind.DARTS else 1):
+	var wanted: int = spell.darts if spell.kind == SpellData.Kind.DARTS else 1
+	if spell.kind == SpellData.Kind.BLESS:
+		if cells.is_empty() or cells.size() > spell.darts:
+			return "Wrong number of targets."
+		for cell: Vector2i in cells:
+			if cells.count(cell) > 1:
+				return "Each ally only once."
+	elif cells.size() != wanted:
 		return "Wrong number of targets."
 	for cell: Vector2i in cells:
 		error = SpellRules.check_target(state, caster, spell, cell)
@@ -79,6 +86,22 @@ func step(state: BattleState) -> bool:
 			var from: Vector2i = caster.cell
 			caster.cell = cells[0]
 			state.queue_ready_triggers(caster, from)
+			state.entered(caster)
+		SpellData.Kind.BLESS:
+			state.end_concentration(caster)
+			caster.concentration = "bless"
+			var names: PackedStringArray = []
+			for cell: Vector2i in cells:
+				var ally: Unit = state.unit_at(cell)
+				ally.blessed_by = caster.id
+				names.append(ally.display_name)
+			state.note("%s on %s" % [title, ", ".join(names)])
+		SpellData.Kind.GUARDIANS:
+			state.end_concentration(caster)
+			state.note(title)
+			caster.concentration = "spirit_guardians"
+			caster.guardians_dice = spell.dice_count + extra
+			state.entered(caster)
 	return true
 
 

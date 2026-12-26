@@ -61,7 +61,7 @@ var _general_buttons: Dictionary = {}
 var _ability_buttons: Dictionary = {}
 var _end_turn: Button
 var _restart: Button
-var _modes: Array[Button] = [Button.new(), Button.new(), Button.new()]
+var _modes: Array[Button] = [Button.new(), Button.new(), Button.new(), Button.new()]
 var _strike := Button.new()
 var _prompt := PanelContainer.new()
 var _prompt_label := Label.new()
@@ -94,8 +94,8 @@ func _ready() -> void:
 	bottom.add_child(_help)
 	bottom.add_child(_bar)
 	_attacks = _panel("Attacks", 3)
-	_abilities = _panel("Class", 3)
-	_spells = _panel("Spells", 3)
+	_abilities = _panel("Class", 5)
+	_spells = _panel("Spells", 5)
 	_spell_panel = _spells.get_parent().get_parent()
 	_general = _panel("General", GENERAL.size())
 	_turn = _panel("Turn", 1)
@@ -220,6 +220,7 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1) ->
 			Reaction.MODE_NAMES[unit.reaction_modes[type]]]
 		_modes[type].disabled = state.is_paused()
 	_modes[Reaction.Type.UNCANNY_DODGE].visible = unit.has("uncanny_dodge")
+	_modes[Reaction.Type.SHIELD].visible = unit.has("shield")
 	_strike.visible = unit.has("cunning_strike")
 	_strike.text = "Cunning Strike: " + Unit.CUNNING_STRIKE_NAMES[unit.cunning_strike]
 	_strike.disabled = state.is_paused()
@@ -299,7 +300,7 @@ func _show_spells(state: BattleState, unit: Unit, selected: int) -> void:
 	for child: Node in _spells.get_children():
 		_spells.remove_child(child)
 		child.queue_free()
-	var keys: Array[String] = ["Z", "X", "B"]
+	var keys: Array[String] = ["Z", "X", "B", "H", "J"]
 	for i: int in unit.spells.size():
 		var spell: SpellData = unit.spells[i]
 		var reason: String = SpellRules.check_cast(state, unit, spell)
@@ -341,6 +342,8 @@ static func _resources(unit: Unit) -> String:
 		for i: int in unit.spell_slots.size():
 			slots.append("L%d: %d" % [i + 1, unit.spell_slots[i]])
 		lines.append("Spell slots  " + "  ".join(slots))
+	if not unit.concentration.is_empty():
+		lines.append("Concentrating: " + unit.concentration.capitalize())
 	if unit.exhaustion > 0:
 		lines.append("Exhaustion: %d" % unit.exhaustion)
 	if unit.attacks_left > 0:

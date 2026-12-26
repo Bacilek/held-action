@@ -57,7 +57,8 @@ Poslední aktualizace: 2026-12-26.
 - UI po připomínkách (2026-12-26): ikony v `ui/icons/*.svg` (vlastní, jméno = id akce nebo útoku), panely Attacks / Class / General / Turn s pevným počtem míst, tooltipy na tlačítkách, % na zásah trvale nad nepřáteli. Autor: reakce a opportunity attacky mechanicky fungují dobře, graficky slabé (milník 8).
 
 - Milník 6b a první spelly (2026-12-26): sloty 4/3/2, jeden slot za tah, Dex save, plocha, teleport, exhaustion. Sacred Flame, Guiding Bolt, Healing Word (Cleric), Magic Missile, Misty Step, Fireball (Wizard). 98 testů. Autor neodehrál.
-- Otevřená otázka na autora: diagonální sousedé s jednou zdí v rohu mají half cover (SRD způsob nepopisuje). Nechat, nebo u melee na sousední pole ignorovat?
+- Milník 6c (2026-12-26): Bless, Spirit Guardians (concentration), Shield (reakce). Milník 6 je hotový kromě Counterspellu. 108 testů. Autor neodehrál.
+- Rozhodnutí autora: čára míření i výpočet line of sight vedou ze středu útočníka (žádné vyklánění zpoza rohu). Sousedům roh zdi nekryje.
 
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
@@ -87,14 +88,13 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- Staty hrdinů v `data/` jsou dočasné, dokud nebudou předpřipravené postavy. Cleric a Wizard zatím nemají class features (přijdou se spelly).
+- Staty hrdinů v `data/` jsou dočasné, dokud nebudou předpřipravené postavy. Chybí např. Channel Divinity, Arcane Recovery a volba vyššího slotu.
 - Ready s jinými spouštěči a odpověďmi (pohyb, spell). Mapa je jen testovací místnost.
 - Způsob určení krytí a zjednodušení jsou v `docs/DEVIATIONS.md`, nápady na později (rozbitelný terén) v `docs/IDEAS.md`.
 
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Zbytek první sady: Bless a Spirit Guardians (concentration), Shield (reakce při zásahu). Counterspell až bude nepřítel, který kouzlí (zeptat se).
-2. Po dokončení milníku 6 návrh reelu (`marketing/CLAUDE.md`).
-3. Autor odehraje milník 5 a 6 a pošle připomínky.
-4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+1. Autor odehraje milníky 5 a 6 a pošle připomínky; posoudí reely.
+2. Milník 7: AI nepřátel (Counterspell až s nepřátelským kouzelníkem, zeptat se).
+3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

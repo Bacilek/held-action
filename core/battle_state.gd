@@ -98,6 +98,7 @@ func push(source: Unit, target: Unit, squares: int) -> int:
 		moved += 1
 	if moved > 0:
 		queue_ready_triggers(target, from)
+		entered(target)
 	return moved
 
 
@@ -106,22 +107,97 @@ func dex_save(unit: Unit, dc: int, cover_bonus: int) -> bool:
 	if unit.is_down():
 		note("%s fails the Dexterity save (unconscious)." % unit.display_name)
 		return false
+	return saving_throw(unit, "Dexterity", unit.dex_save, dc, cover_bonus, unit.dodging)
+
+
+func saving_throw(unit: Unit, ability: String, bonus: int, dc: int, cover_bonus: int = 0,
+		advantage: bool = false) -> bool:
 	var natural: int = d20_for(unit)
 	var text: String = "d20: %d" % natural
-	if unit.dodging:
+	if advantage:
 		var second: int = d20_for(unit)
 		text = "d20 with advantage (dodging): %d, %d" % [natural, second]
 		natural = maxi(natural, second)
-	var total: int = natural + unit.dex_save + cover_bonus - unit.d20_penalty()
-	text += "\n%+d Dex save" % unit.dex_save
+	var blessing: int = bless_die(unit)
+	var total: int = natural + bonus + cover_bonus + blessing - unit.d20_penalty()
+	text += "\n%+d %s save" % [bonus, ability]
 	if cover_bonus > 0:
 		text += "\n+%d cover" % cover_bonus
+	if blessing > 0:
+		text += "\n+%d Bless (1d4)" % blessing
 	if unit.exhaustion > 0:
 		text += "\n-%d exhaustion" % unit.d20_penalty()
 	var saved: bool = total >= dc
-	note("%s Dexterity save " % unit.display_name).add_value(total, text).add(
+	note("%s %s save " % [unit.display_name, ability]).add_value(total, text).add(
 		" vs DC %d: %s" % [dc, "success" if saved else "failure"])
 	return saved
+
+
+## Bless přidává 1d4 k útokům a saving throws.
+func bless_die(unit: Unit) -> int:
+	return roll(4) if unit.blessed_by != 0 else 0
+
+
+func end_concentration(caster: Unit) -> void:
+	if caster.concentration.is_empty():
+		return
+	note("%s stops concentrating on %s." % [
+		caster.display_name, caster.concentration.capitalize()])
+	caster.concentration = ""
+	caster.guardians_dice = 0
+	for unit: Unit in units.values():
+		if unit.blessed_by == caster.id:
+			unit.blessed_by = 0
+
+
+## Stojí pole v auře Spirit Guardians nepřítele postavy?
+func in_enemy_aura(unit: Unit, cell: Vector2i) -> bool:
+	for caster: Unit in units.values():
+		if caster.team != unit.team and _aura_covers(caster, cell):
+			return true
+	return false
+
+
+func aura_radius(caster: Unit) -> int:
+	for spell: SpellData in caster.spells:
+		if spell.kind == SpellData.Kind.GUARDIANS:
+			return spell.radius_squares()
+	return 0
+
+
+func _aura_covers(caster: Unit, cell: Vector2i) -> bool:
+	return caster.concentration == "spirit_guardians" and not caster.is_down() \
+		and AttackRules.distance(caster.cell, cell) <= aura_radius(caster) \
+		and LineOfSight.check(grid, caster.cell, cell).cover != LineOfSight.Cover.TOTAL
+
+
+## Postava se ocitla na poli: aura ji zasáhne, a její vlastní aura zasáhne ostatní.
+func entered(unit: Unit) -> void:
+	for caster: Unit in units.values():
+		_guardians_hit(caster, unit)
+	if unit.concentration == "spirit_guardians":
+		for other: Unit in units.values():
+			_guardians_hit(unit, other)
+
+
+## Nejvýš jednou za tah na postavu.
+func _guardians_hit(caster: Unit, target: Unit) -> void:
+	if target.team == caster.team or target.dead or target.guardians_saved \
+			or not _aura_covers(caster, target.cell):
+		return
+	target.guardians_saved = true
+	var saved: bool = saving_throw(target, "Wisdom", target.wis_save, caster.spell_dc)
+	var rolls: PackedStringArray = []
+	var total: int = 0
+	for i: int in caster.guardians_dice:
+		var value: int = roll(8)
+		rolls.append(str(value))
+		total += value
+	var amount: int = target.modify_damage(total >> 1 if saved else total, "Radiant")
+	note("Spirit Guardians: %s takes " % target.display_name).add_value(amount,
+		"%dd8: %s%s" % [caster.guardians_dice, " + ".join(rolls),
+		"\nhalved" if saved else ""]).add(" Radiant")
+	damage(target, amount, false)
 
 
 func _exhaust(unit: Unit) -> void:
@@ -188,6 +264,7 @@ func advance_turn() -> void:
 
 
 func _end_of_turn(unit: Unit) -> void:
+	_guardians_end_of_turn(unit)
 	for other: Unit in units.values():
 		if other.guided_by == unit.id:
 			other.guided_turns -= 1
@@ -199,10 +276,18 @@ func _end_of_turn(unit: Unit) -> void:
 			unit.vex_target = 0
 
 
+## Kdo končí tah v auře, hází (pokud v tomhle tahu ještě neházel).
+func _guardians_end_of_turn(unit: Unit) -> void:
+	for caster: Unit in units.values():
+		_guardians_hit(caster, unit)
+
+
 ## Sneak Attack je jednou za tah (kohokoliv); Sap a Slow končí na začátku tahu útočníka.
 func _start_of_turn(starting: Unit) -> void:
 	for unit: Unit in units.values():
 		unit.sneak_used = false
+		unit.slot_spent = false
+		unit.guardians_saved = false
 		if unit.sapped_by == starting.id:
 			unit.sapped_by = 0
 		if unit.slowed_by == starting.id:
@@ -216,7 +301,7 @@ func death_save(unit: Unit, natural: int) -> void:
 		note("%s death save " % unit.display_name).add_value(natural, "d20: 20").add(
 			": regains 1 HP")
 		return
-	var passed: bool = natural - unit.d20_penalty() >= 10
+	var passed: bool = natural + bless_die(unit) - unit.d20_penalty() >= 10
 	if passed:
 		unit.death_successes += 1
 	else:
@@ -237,6 +322,17 @@ func death_save(unit: Unit, natural: int) -> void:
 func damage(unit: Unit, amount: int, critical: bool) -> void:
 	if amount <= 0 or unit.dead:
 		return
+	_apply_damage(unit, amount, critical)
+	if unit.concentration.is_empty():
+		return
+	# Na 0 HP (Incapacitated) končí hned, jinak Constitution save.
+	@warning_ignore("integer_division")
+	if unit.is_down() or not saving_throw(
+			unit, "Constitution", unit.con_save, clampi(amount / 2, 10, 30)):
+		end_concentration(unit)
+
+
+func _apply_damage(unit: Unit, amount: int, critical: bool) -> void:
 	if unit.hp == 0:
 		unit.stable = false
 		unit.death_failures += 2 if critical else 1
@@ -267,6 +363,7 @@ func _die(unit: Unit) -> void:
 	unit.hp = 0
 	unit.dead = true
 	note("%s dies." % unit.display_name)
+	end_concentration(unit)
 
 
 ## Cena vstupu na pole v polích pohybu, nebo -1, když tudy postava nesmí.
@@ -278,7 +375,10 @@ func enter_cost(unit: Unit, cell: Vector2i) -> int:
 		return -1
 	var cost: int = 2 if grid.is_difficult(cell) or enemy else 1
 	# Vleže se leze: každé pole stojí o pole víc.
-	return cost + 1 if unit.prone else cost
+	if unit.prone:
+		cost += 1
+	# Spirit Guardians půlí Speed: pole v auře stojí dvojnásobek.
+	return cost * 2 if in_enemy_aura(unit, cell) else cost
 
 
 ## Provede příkaz. Vrací prázdný řetězec, nebo důvod, proč nejde (stav se nezmění).
@@ -355,8 +455,29 @@ func queue_uncanny_dodge(defender: Unit, attacker: Unit, amount: int, critical: 
 	_reactions.push_front(reaction)
 
 
+## Zásah, který by Shield (+5 AC) odrazil, čeká na odpověď.
+func queue_shield(defender: Unit, attacker: Unit, amount: int, critical: bool) -> void:
+	var reaction := Reaction.new(Reaction.Type.SHIELD, defender.id, attacker.id, -1)
+	reaction.damage = amount
+	reaction.critical = critical
+	_reactions.push_front(reaction)
+
+
+func can_shield(unit: Unit) -> bool:
+	return unit.has("shield") and unit.reaction_available and not unit.is_down() \
+		and not unit.slot_spent and not unit.shielded and _lowest_slot(unit) >= 0 \
+		and unit.reaction_modes[Reaction.Type.SHIELD] != Reaction.Mode.NEVER
+
+
+func _lowest_slot(unit: Unit) -> int:
+	for i: int in unit.spell_slots.size():
+		if unit.spell_slots[i] > 0:
+			return i
+	return -1
+
+
 func _decline(reaction: Reaction) -> void:
-	if reaction.type == Reaction.Type.UNCANNY_DODGE:
+	if reaction.type in [Reaction.Type.UNCANNY_DODGE, Reaction.Type.SHIELD]:
 		damage(get_unit(reaction.reactor_id), reaction.damage, reaction.critical)
 
 
@@ -414,6 +535,8 @@ func _can_react(reaction: Reaction) -> bool:
 		return false
 	if reaction.type == Reaction.Type.UNCANNY_DODGE:
 		return true
+	if reaction.type == Reaction.Type.SHIELD:
+		return not reactor.slot_spent and _lowest_slot(reactor) >= 0
 	if target.is_down():
 		return false
 	return reaction.type != Reaction.Type.READY or reactor.ready_attack >= 0
@@ -422,6 +545,15 @@ func _can_react(reaction: Reaction) -> bool:
 func _perform(reaction: Reaction) -> void:
 	var reactor: Unit = get_unit(reaction.reactor_id)
 	reactor.reaction_available = false
+	if reaction.type == Reaction.Type.SHIELD:
+		var slot: int = _lowest_slot(reactor)
+		reactor.spell_slots[slot] -= 1
+		reactor.slot_spent = true
+		reactor.shielded = true
+		reactor.ready_attack = -1
+		note("%s casts Shield (level %d slot): +5 AC, the attack misses." % [
+			reactor.display_name, slot + 1])
+		return
 	if reaction.type == Reaction.Type.UNCANNY_DODGE:
 		var halved: int = reaction.damage >> 1
 		note("%s uses Uncanny Dodge: " % reactor.display_name).add_value(halved,

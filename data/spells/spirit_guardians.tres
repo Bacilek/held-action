@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Spirit Guardians"
+description = "Spirits circle you (15 ft in SRD, 2 squares here): enemies save or take 3d8 Radiant, half on success, and move at half speed. Concentration."
+level = 3
+kind = 7
+range_ft = 0
+radius_ft = 15
+dice_count = 3
+die_size = 8
+damage_type = "Radiant"
+darts = 1

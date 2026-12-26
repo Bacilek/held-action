@@ -45,6 +45,10 @@ static func check_target(state: BattleState, caster: Unit, spell: SpellData,
 			return "Can't target a wall." if state.grid.is_wall(cell) else ""
 		SpellData.Kind.TELEPORT:
 			return "Destination is occupied." if target != null or state.grid.is_blocked(cell) else ""
+		SpellData.Kind.BLESS:
+			return "" if target != null and target.team == caster.team else "Choose an ally."
+		SpellData.Kind.GUARDIANS:
+			return "" if cell == caster.cell else "Centred on yourself."
 		SpellData.Kind.HEAL:
 			if target == null or target.team != caster.team:
 				return "Choose an ally."
@@ -66,9 +70,11 @@ static func units_in_area(state: BattleState, spell: SpellData, centre: Vector2i
 static func fail_chance(caster: Unit, target: Unit, cover_bonus: int) -> float:
 	if target.is_down():
 		return 1.0
-	var success: float = clampf(
-		(21 - (caster.spell_dc - target.dex_save - cover_bonus + target.d20_penalty())) / 20.0,
-		0.0, 1.0)
+	var needed: int = caster.spell_dc - target.dex_save - cover_bonus + target.d20_penalty()
+	var success: float = 0.0
+	var dice: Array = [1, 2, 3, 4] if target.blessed_by != 0 else [0]
+	for die: int in dice:
+		success += clampf((21 - (needed - die)) / 20.0, 0.0, 1.0) / dice.size()
 	if target.dodging:
 		success = 1.0 - (1.0 - success) * (1.0 - success)
 	return 1.0 - success

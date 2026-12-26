@@ -2,7 +2,7 @@ class_name SpellData
 extends Resource
 ## Jeden spell (soubory v data/spells/). Vzdálenosti jako v SRD ve stopách.
 
-enum Kind { ATTACK, SAVE, DARTS, AREA_SAVE, HEAL, TELEPORT }
+enum Kind { ATTACK, SAVE, DARTS, AREA_SAVE, HEAL, TELEPORT, BLESS, GUARDIANS }
 
 @export var display_name: String
 @export var description: String
@@ -16,7 +16,7 @@ enum Kind { ATTACK, SAVE, DARTS, AREA_SAVE, HEAL, TELEPORT }
 @export var die_size: int
 @export var damage_bonus: int
 @export var damage_type: String
-## Počet šipek (Magic Missile).
+## Počet cílů: šipky Magic Missile (přesně), Bless (nejvýš).
 @export var darts: int = 1
 
 
@@ -26,7 +26,6 @@ func range_squares() -> int:
 	return range_ft / (5 if kind == Kind.TELEPORT else 10)
 
 
-## Poloměr plochy se krátí stejně jako dostřel.
+## Poloměr plochy se krátí stejně jako dostřel; 15 ft se zaokrouhlí na 2 pole.
 func radius_squares() -> int:
-	@warning_ignore("integer_division")
-	return radius_ft / 10
+	return roundi(radius_ft / 10.0)

@@ -19,6 +19,8 @@ class Preview:
 	var cover_source: String = "a wall"
 	## Bod, odkud útok vychází, v souřadnicích polí.
 	var origin: Vector2
+	## Viditelný bod na cíli.
+	var aim: Vector2
 	## Při total cover místo nárazu do zdi.
 	var blocked_at: Vector2
 
@@ -34,6 +36,7 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	var sight: LineOfSight.Result = LineOfSight.check(state.grid, attacker.cell, target.cell)
 	result.cover = sight.cover
 	result.origin = sight.origin
+	result.aim = sight.aim
 	result.blocked_at = sight.hit
 	if result.cover < LineOfSight.Cover.HALF:
 		if _obstacle_between(state.grid, attacker.cell, target.cell):
@@ -42,7 +45,8 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 		elif _creature_between(state, attacker, target):
 			result.cover = LineOfSight.Cover.HALF
 			result.cover_source = "a creature"
-	result.target_ac = target.ac + LineOfSight.AC_BONUS[result.cover]
+	result.target_ac = target.ac + LineOfSight.AC_BONUS[result.cover] \
+		+ (5 if target.shielded else 0)
 	result.auto_crit = target.is_down() and away <= 1
 
 	if attacker.aimed:
@@ -72,8 +76,13 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 
 	result.mode = int(not result.advantage_reasons.is_empty()) \
 		- int(not result.disadvantage_reasons.is_empty())
-	result.hit_chance = hit_chance(
-		attack.to_hit - attacker.d20_penalty(), result.target_ac, result.mode)
+	var bonus: int = attack.to_hit - attacker.d20_penalty()
+	if attacker.blessed_by != 0:
+		# Průměr přes hody 1d4.
+		for die: int in range(1, 5):
+			result.hit_chance += hit_chance(bonus + die, result.target_ac, result.mode) / 4.0
+	else:
+		result.hit_chance = hit_chance(bonus, result.target_ac, result.mode)
 	if attacker.has("halfling_luck") and result.mode == 0:
 		# Přehozená jednička: 1/20 šance na druhý pokus.
 		result.hit_chance += result.hit_chance / 20.0

@@ -237,3 +237,21 @@ func test_enemy_behind_walls_does_not_hinder_ranged() -> void:
 	_state.grid.add_wall(Vector2i(2, 1))
 	_state.grid.add_wall(Vector2i(1, 2))
 	assert_false(_state.has_active_enemy_within(_hero, 1))
+
+
+func test_adjacent_diagonal_ignores_a_single_wall_corner() -> void:
+	_state.grid.add_wall(Vector2i(1, 3))
+	var sight: LineOfSight.Result = LineOfSight.check(_state.grid, Vector2i(2, 3), Vector2i(1, 4))
+	assert_eq(sight.cover, LineOfSight.Cover.NONE)
+	_state.grid.add_wall(Vector2i(2, 4))
+	sight = LineOfSight.check(_state.grid, Vector2i(2, 3), Vector2i(1, 4))
+	assert_eq(sight.cover, LineOfSight.Cover.TOTAL)
+
+
+func test_sight_starts_in_the_middle_of_the_attacker() -> void:
+	_state.grid.add_wall(Vector2i(4, 2))
+	var sight: LineOfSight.Result = LineOfSight.check(_state.grid, Vector2i(2, 2), Vector2i(5, 1))
+	assert_eq(sight.origin, Vector2(2, 2))
+	assert_eq(LineOfSight.first_wall_hit(_state.grid, sight.origin, sight.aim), Vector2.INF,
+		"čára k viditelnému bodu nevede zdí")
+

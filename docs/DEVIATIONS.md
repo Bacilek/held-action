@@ -23,7 +23,8 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Spouštěč jde ignorovat, Ready pak zůstává do začátku dalšího tahu.
 
 ## Určení krytí na mřížce (SRD způsob nepopisuje)
-- Ze středu nebo rohu pole útočníka (nejlepší varianta) vedou čáry na čtyři body uvnitř pole cíle.
+- Ze středu pole útočníka vedou čáry na čtyři body uvnitř pole cíle (rozhodnutí autora: ze středu; vyklánění zpoza rohu tím není).
+- Na sousední pole roh zdi nekryje; diagonálu zavřou jen dvě zdi v rohu.
 - Blokované zdí: 1–2 half, 3 three-quarters, 4 total cover.
 - Živá stojící postava na spojnici středů dává half cover.
 
@@ -38,4 +39,9 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Poloměr plochy se krátí stejně jako dostřel (ft / 10): Fireball má 2 pole místo 4. Misty Step je pohyb, nekrátí se.
 - Spell použije nejnižší volný slot dost vysoké úrovně; volba vyššího slotu zatím není. Šipky navíc z vyššího slotu letí na poslední cíl.
 - Sculpt Spells přijde až s levelem 6. Komponenty (V, S, M) se neřeší.
+
+## Bless, Spirit Guardians, Shield
+- Spirit Guardians: „poloviční Speed“ = pole v auře stojí dvojnásobek pohybu. Aura míjí všechny spojence.
+- Concentration nejde ukončit dobrovolně a nemá časový limit (souboj je kratší).
+- Shield se nabízí jen tehdy, když zásah odrazí (ne proti natural 20). Proti Magic Missile zatím nic (nepřátelé nekouzlí).
 

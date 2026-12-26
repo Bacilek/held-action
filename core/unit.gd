@@ -52,6 +52,17 @@ var sneak_used: bool = false
 var second_wind_uses: int = 0
 var action_surge_uses: int = 0
 var dex_save: int = 0
+var con_save: int = 0
+var wis_save: int = 0
+## Concentration: "bless", "spirit_guardians", nebo nic.
+var concentration: String = ""
+## Kdo na postavu drží Bless, 0 = nikdo.
+var blessed_by: int = 0
+## Spirit Guardians: kostky poškození a jestli už postava v tomhle tahu házela.
+var guardians_dice: int = 0
+var guardians_saved: bool = false
+## Shield: +5 AC do začátku vlastního tahu.
+var shielded: bool = false
 var save_dc: int = 10
 var spells: Array[SpellData] = []
 var spell_slots: PackedInt32Array = []
@@ -82,6 +93,7 @@ var reaction_modes: Dictionary = {
 	Reaction.Type.OPPORTUNITY: Reaction.Mode.ASK,
 	Reaction.Type.READY: Reaction.Mode.ASK,
 	Reaction.Type.UNCANNY_DODGE: Reaction.Mode.ASK,
+	Reaction.Type.SHIELD: Reaction.Mode.ASK,
 }
 
 
@@ -102,7 +114,7 @@ func start_turn() -> void:
 	moved = false
 	aimed = false
 	attacks_left = 0
-	slot_spent = false
+	shielded = false
 	action_available = true
 	bonus_action_available = true
 	reaction_available = true
@@ -131,6 +143,8 @@ func apply_stats(stats: UnitStats) -> void:
 	second_wind_uses = stats.second_wind_uses
 	action_surge_uses = stats.action_surge_uses
 	dex_save = stats.dex_save
+	con_save = stats.con_save
+	wis_save = stats.wis_save
 	save_dc = stats.save_dc
 	spells = stats.spells
 	# Kopie: sloty se během boje utrácí.

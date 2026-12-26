@@ -16,36 +16,44 @@ const POINTS: Array[Vector2] = [
 
 class Result:
 	var cover: Cover
-	## Bod v poli útočníka, odkud je na cíl vidět nejlépe.
+	## Odkud čára vede: vždy střed pole útočníka.
 	var origin: Vector2
+	## Kam na cíl je vidět: jeho střed, a když ho stíní zeď, první viditelný bod.
+	var aim: Vector2
 	## Při total cover místo, kde čára ze středu narazí do zdi.
 	var hit: Vector2
 
 
 static func check(grid: Grid, from: Vector2i, to: Vector2i) -> Result:
 	var result := Result.new()
-	var best: int = 5
-	var starts: Array[Vector2] = [Vector2.ZERO]
-	starts.append_array(POINTS)
-	for start: Vector2 in starts:
-		var origin: Vector2 = Vector2(from) + start
-		var blocked: int = 0
-		for point: Vector2 in POINTS:
-			if first_wall_hit(grid, origin, Vector2(to) + point) != Vector2.INF:
-				blocked += 1
-		if blocked < best:
-			best = blocked
-			result.origin = origin
-	if best == 4:
+	result.origin = Vector2(from)
+	result.aim = Vector2(to)
+	var delta: Vector2i = to - from
+	# Sousední pole: roh zdi nekryje, jen dvě zdi v rohu diagonálu úplně zavřou.
+	if absi(delta.x) <= 1 and absi(delta.y) <= 1:
+		if delta.x != 0 and delta.y != 0 and grid.is_wall(from + Vector2i(delta.x, 0)) \
+				and grid.is_wall(from + Vector2i(0, delta.y)):
+			result.cover = Cover.TOTAL
+			result.hit = result.origin + Vector2(delta) / 2.0
+		return result
+
+	var visible: Array[Vector2] = []
+	for point: Vector2 in POINTS:
+		if first_wall_hit(grid, result.origin, result.aim + point) == Vector2.INF:
+			visible.append(result.aim + point)
+	var blocked: int = POINTS.size() - visible.size()
+	if blocked == 4:
 		result.cover = Cover.TOTAL
-		result.origin = Vector2(from)
-		result.hit = first_wall_hit(grid, Vector2(from), Vector2(to))
+		result.hit = first_wall_hit(grid, result.origin, result.aim)
 		if result.hit == Vector2.INF:
-			result.hit = Vector2(to)
-	elif best == 3:
+			result.hit = result.aim
+		return result
+	if blocked == 3:
 		result.cover = Cover.THREE_QUARTERS
-	elif best > 0:
+	elif blocked > 0:
 		result.cover = Cover.HALF
+	if first_wall_hit(grid, result.origin, result.aim) != Vector2.INF:
+		result.aim = visible[0]
 	return result
 
 

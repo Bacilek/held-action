@@ -65,6 +65,10 @@ func step(state: BattleState) -> bool:
 	_left_checked = false
 	_next += 1
 	state.queue_ready_triggers(unit, from)
+	state.entered(unit)
+	if unit.is_down():
+		_fall_back(state, unit)
+		return true
 	return _next >= path.size()
 
 

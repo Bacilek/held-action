@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://core/spell_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bless"
+description = "Up to three allies add 1d4 to attack rolls and saves. Concentration. Click an ally twice to cast with fewer."
+level = 1
+kind = 6
+range_ft = 30
+radius_ft = 0
+dice_count = 0
+die_size = 0
+damage_type = ""
+darts = 3

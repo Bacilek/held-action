@@ -70,8 +70,11 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		roll_text += " -> %d" % natural
 	var entry: LogEntry = state.note("%s%s attacks %s (%s)\nAttack " % [
 		label, unit.display_name, target.display_name, attack.display_name])
-	var bonus: int = attack.to_hit - unit.d20_penalty()
+	var blessing: int = state.bless_die(unit)
+	var bonus: int = attack.to_hit - unit.d20_penalty() + blessing
 	var bonus_text: String = "%s\n%+d attack bonus" % [roll_text, attack.to_hit]
+	if blessing > 0:
+		bonus_text += "\n+%d Bless (1d4)" % blessing
 	if unit.exhaustion > 0:
 		bonus_text += "\n-%d exhaustion" % unit.d20_penalty()
 	entry.add_value(natural + bonus, bonus_text)
@@ -122,7 +125,10 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 			"vulnerable, x2" if damage > raw else "immune", raw, damage]
 	entry.add("CRITICAL HIT" if critical else "hit").add("\nDamage ")
 	entry.add_value(damage, breakdown).add(" " + attack.damage_type)
-	if damage > 0 and target.has("uncanny_dodge") and target.reaction_available \
+	# Shield se nabízí jen když zásah opravdu odrazí.
+	if state.can_shield(target) and natural != 20 and natural + bonus < preview.target_ac + 5:
+		state.queue_shield(target, unit, damage, critical)
+	elif damage > 0 and target.has("uncanny_dodge") and target.reaction_available \
 			and not target.is_down():
 		state.queue_uncanny_dodge(target, unit, damage, critical)
 	else:
@@ -156,14 +162,9 @@ static func _cunning_strike(state: BattleState, unit: Unit, target: Unit,
 		state.note("%s withdraws: free movement without opportunity attacks." % unit.display_name)
 	if strike != Unit.CunningStrike.TRIP or target.is_down():
 		return
-	var natural: int = state.d20_for(target)
-	var total: int = natural + target.dex_save
-	var failed: bool = total < unit.save_dc
-	state.note("Trip: %s Dexterity save " % target.display_name).add_value(total,
-		"d20: %d\n%+d Dex save" % [natural, target.dex_save]).add(
-		" vs DC %d: %s" % [unit.save_dc, "prone" if failed else "stays up"])
-	if failed:
+	if not state.dex_save(target, unit.save_dc, 0):
 		target.prone = true
+		state.note("Trip: %s falls prone." % target.display_name)
 
 
 static func _mastery(state: BattleState, unit: Unit, target: Unit, attack: AttackData,

@@ -20,7 +20,7 @@ func _setup(rng_seed: int) -> void:
 	_caster.spell_dc = 100
 	_caster.spell_mod = 4
 	for spell: String in ["sacred_flame", "guiding_bolt", "healing_word", "magic_missile",
-			"misty_step", "fireball"]:
+			"misty_step", "fireball", "bless", "spirit_guardians"]:
 		_caster.spells.append(load("res://data/spells/%s.tres" % spell))
 	_ally = _add(2, 0, Vector2i(1, 4))
 	_enemy = _add(3, 1, Vector2i(6, 2))
@@ -172,3 +172,100 @@ func test_potent_cantrip_half_damage_on_miss() -> void:
 func test_unconscious_fails_dex_save() -> void:
 	_enemy.hp = 0
 	assert_false(_state.dex_save(_enemy, -100, 0))
+
+
+func test_bless_up_to_three_allies() -> void:
+	assert_eq(_cast("Bless", [_caster.cell, _ally.cell]), "")
+	assert_eq(_ally.blessed_by, _caster.id)
+	assert_eq(_caster.concentration, "bless")
+	var attack: AttackData = SpellRules.as_attack(_caster, _caster.spells[0])
+	attack.to_hit = 0
+	_enemy.ac = 15
+	var blessed: float = AttackRules.preview(_state, _ally, _enemy, attack).hit_chance
+	_ally.blessed_by = 0
+	assert_gt(blessed, AttackRules.preview(_state, _ally, _enemy, attack).hit_chance)
+
+
+func test_new_concentration_ends_the_old_one() -> void:
+	_cast("Bless", [_ally.cell])
+	_next_turn_of_caster()
+	assert_eq(_cast("Spirit Guardians", [_caster.cell]), "")
+	assert_eq(_ally.blessed_by, 0)
+
+
+func test_damage_can_break_concentration() -> void:
+	_cast("Bless", [_ally.cell])
+	_caster.con_save = -100
+	_state.damage(_caster, 5, false)
+	assert_eq(_caster.concentration, "")
+	assert_eq(_ally.blessed_by, 0)
+
+
+func test_falling_ends_concentration() -> void:
+	_cast("Bless", [_ally.cell])
+	_caster.con_save = 100
+	_state.damage(_caster, 5, false)
+	assert_eq(_caster.concentration, "bless")
+	_state.damage(_caster, 200, false)
+	assert_eq(_caster.concentration, "")
+
+
+func test_guardians_hit_on_cast_and_slow_enemies() -> void:
+	_enemy.cell = Vector2i(3, 2)
+	assert_eq(_cast("Spirit Guardians", [_caster.cell]), "")
+	assert_between(_enemy.hp, 76, 97)
+	assert_eq(_state.enter_cost(_enemy, Vector2i(2, 2)), 2)
+	assert_eq(_state.enter_cost(_ally, Vector2i(2, 2)), 1)
+
+
+func test_guardians_hit_once_per_turn_and_at_end_of_turn() -> void:
+	_enemy.cell = Vector2i(3, 2)
+	_cast("Spirit Guardians", [_caster.cell])
+	var after_cast: int = _enemy.hp
+	_state.entered(_enemy)
+	assert_eq(_enemy.hp, after_cast)
+	while _state.current_unit() != _enemy:
+		_state.apply(EndTurnCommand.new())
+	_state.apply(EndTurnCommand.new())
+	assert_lt(_enemy.hp, after_cast)
+
+
+func _attack_caster() -> void:
+	_caster.features = ["shield"]
+	_caster.ac = 10
+	var claw := AttackData.new()
+	claw.display_name = "Claw"
+	claw.die_size = 1
+	claw.ranged = true
+	claw.normal_range_ft = 120
+	_enemy.attacks = [claw]
+	while _state.current_unit() != _enemy:
+		_state.apply(EndTurnCommand.new())
+
+
+func test_shield_turns_a_hit_into_a_miss() -> void:
+	for rng_seed: int in range(1, 100):
+		_setup(rng_seed)
+		_attack_caster()
+		_enemy.attacks[0].to_hit = 0
+		_state.apply(AttackCommand.new(_enemy.id, _caster.id))
+		if _state.is_paused():
+			break
+	assert_eq(_caster.hp, 100)
+	assert_eq(_state.apply(ResolveReactionCommand.new(true)), "")
+	assert_eq(_caster.hp, 100)
+	assert_true(_caster.shielded)
+	assert_eq(_caster.spell_slots[0], 3)
+	assert_eq(AttackRules.preview(_state, _enemy, _caster, _enemy.attacks[0]).target_ac, 15)
+
+
+func test_declined_shield_takes_the_hit() -> void:
+	for rng_seed: int in range(1, 100):
+		_setup(rng_seed)
+		_attack_caster()
+		_enemy.attacks[0].to_hit = 0
+		_state.apply(AttackCommand.new(_enemy.id, _caster.id))
+		if _state.is_paused():
+			break
+	_state.apply(ResolveReactionCommand.new(false))
+	assert_eq(_caster.hp, 99)
