@@ -3,6 +3,8 @@ extends Node3D
 ## `-- --capture <soubor.png>` uloží snímek a skončí.
 
 const STEP_SECONDS: float = 0.12
+## Pauza před každým krokem AI, ať jde sledovat, co dělá.
+const AI_DELAY: float = 0.6
 const FADE_PER_SECOND: float = 5.0
 const NORMAL_COLOR := Color("#8fd47a")
 const DISADVANTAGE_COLOR := Color("#f0922e")
@@ -18,6 +20,9 @@ var _hud: Hud
 var _attack_index: int = 0
 ## Spell, pro který se vybírá cíl, -1 = žádný.
 var _spell_index: int = -1
+## Nepřátele hraje AI. `-- --manual` je nechá hráči (zkoušení pravidel).
+var _ai_enabled: bool = not OS.get_cmdline_user_args().has("--manual")
+var _ai_waiting: bool = false
 ## Už vybrané cíle šipek Magic Missile.
 var _picked: Array[Vector2i] = []
 ## Zdi, které jdou zprůhlednit: [MeshInstance3D, AABB].
@@ -82,7 +87,9 @@ func _process(delta: float) -> void:
 	var on_map: bool = not _hud.is_over_ui(mouse)
 	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
 	_fade_walls(mouse, on_map, delta)
-	_update_aim(cell if not _choosing_area else Vector2i(-1, -1))
+	# V tahu AI čáru míření kreslí AI, ne myš.
+	if not _ai_turn():
+		_update_aim(cell if not _choosing_area else Vector2i(-1, -1))
 	_update_area_preview(cell)
 	_cursor.visible = _state.grid.is_inside(cell) and not _state.grid.is_blocked(cell)
 	_cursor.position = _to_world(cell) + Vector3(0, 0.03, 0)
@@ -160,7 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _click(cell: Vector2i) -> void:
-	if _busy:
+	if _busy or _ai_turn():
 		return
 	var unit: Unit = _state.current_unit()
 	var target: Unit = _state.unit_at(cell)
@@ -226,7 +233,7 @@ func _disengage() -> void:
 
 
 func _toggle_ready() -> void:
-	if _busy:
+	if _busy or _ai_turn():
 		return
 	var unit: Unit = _state.current_unit()
 	_choosing_area = not _choosing_area and unit.action_available \
@@ -290,7 +297,7 @@ func _class_key(ability: String, spell_index: int) -> void:
 
 
 func _select_spell(index: int) -> void:
-	if _busy:
+	if _busy or _ai_turn():
 		return
 	var unit: Unit = _state.current_unit()
 	if index >= unit.spells.size() or index == _spell_index \
@@ -409,7 +416,7 @@ func _stand_up() -> void:
 
 
 func _end_turn() -> void:
-	if not _busy and _state.apply(EndTurnCommand.new()).is_empty():
+	if not _busy and not _ai_turn() and _state.apply(EndTurnCommand.new()).is_empty():
 		_attack_index = 0
 		_choosing_area = false
 		_spell_index = -1
@@ -418,13 +425,13 @@ func _end_turn() -> void:
 
 
 func _do(command: Command) -> void:
-	if not _busy and _state.apply(command).is_empty():
+	if not _busy and not _ai_turn() and _state.apply(command).is_empty():
 		_choosing_area = false
 		_refresh()
 
 
 func _select_attack(index: int) -> void:
-	if _busy:
+	if _busy or _ai_turn():
 		return
 	if index < _state.current_unit().attacks.size():
 		_attack_index = index
@@ -436,10 +443,48 @@ func _restart() -> void:
 		get_tree().reload_current_scene()
 
 
+## Hraje teď postavu počítač?
+func _ai_turn() -> bool:
+	var unit: Unit = _state.current_unit()
+	return _ai_enabled and unit != null and unit.team == TestMap.ENEMY_TEAM and _state.winner() < 0
+
+
+## Po chvilce udělá další krok AI. Jen ve spuštěné hře, ne když scénu řídí skript.
+func _schedule_ai() -> void:
+	if _ai_waiting or _busy or _state.is_paused() or not _ai_turn():
+		return
+	_ai_waiting = true
+	await get_tree().create_timer(AI_DELAY).timeout
+	if get_tree().current_scene != self:
+		_ai_waiting = false
+		return
+	var command: Command = EnemyAI.next_command(_state)
+	# Před útokem chvíli ukáže, na koho míří.
+	var attack := command as AttackCommand
+	if attack != null:
+		_attack_index = attack.attack_index
+		_update_aim(_state.get_unit(attack.target_id).cell)
+		await get_tree().create_timer(AI_DELAY).timeout
+		_update_aim(Vector2i(-1, -1))
+	_ai_waiting = false
+	_ai_step(command)
+
+
+func _ai_step(command: Command) -> void:
+	var move := command as MoveCommand
+	if move != null:
+		_move(_state.current_unit(), move.path)
+		return
+	if command == null or not _state.apply(command).is_empty():
+		_state.apply(EndTurnCommand.new())
+		_attack_index = 0
+	_refresh()
+
+
 ## Zvýrazní postavu na tahu, její dosah a překreslí HUD.
 func _refresh() -> void:
 	var unit: Unit = _state.current_unit()
-	var active: bool = _state.check_actor(unit.id).is_empty()
+	var active: bool = _state.check_actor(unit.id).is_empty() and not _ai_turn()
 	_paths = Pathfinder.reachable(_state, unit) if active and _spell_index < 0 else {}
 	_clear_highlights()
 	for other: Unit in _state.units.values():
@@ -473,10 +518,11 @@ func _refresh() -> void:
 					Vector3(0.9, 0.02, 0.9), Color(READY_COLOR, 0.35))
 	if _spell_index >= 0:
 		_show_spell_targets(unit, unit.spells[_spell_index])
-	_hud.show_state(_state, _attack_index, _spell_index)
+	_hud.show_state(_state, _attack_index, _spell_index, _ai_turn())
 	_hud.show_hint(_spell_hint())
 	_hud.show_prompt(_prompt_text())
 	_focus_camera()
+	_schedule_ai()
 
 
 func _clear_highlights() -> void:
@@ -589,7 +635,8 @@ func _tooltip_for(cell: Vector2i) -> String:
 		if not states.is_empty():
 			lines.append(", ".join(states))
 		var unit: Unit = _state.current_unit()
-		if target.team != unit.team and _state.winner() < 0 and not unit.is_down():
+		if target.team != unit.team and _state.winner() < 0 and not unit.is_down() \
+				and not _ai_turn():
 			lines.append(_attack_text(unit, target))
 	if _paths.has(cell):
 		lines.append_array(_move_warnings(_paths[cell]))

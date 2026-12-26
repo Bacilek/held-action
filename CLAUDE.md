@@ -60,6 +60,9 @@ Poslední aktualizace: 2026-12-26.
 - Milník 6c (2026-12-26): Bless, Spirit Guardians (concentration), Shield (reakce). Milník 6 je hotový kromě Counterspellu. 108 testů. Autor neodehrál.
 - Rozhodnutí autora: čára míření i výpočet line of sight vedou ze středu útočníka (žádné vyklánění zpoza rohu). Sousedům roh zdi nekryje.
 
+- Milník 7 (2026-12-27): AI nepřátel (`ai/`, viz `ai/CLAUDE.md`), v tazích nepřátel hráč nic neovládá. `-- --manual` nechá nepřátele hráči. 116 testů. Autor neodehrál.
+- Simulace 200 soubojů: hrdinové vyhrají 100 %, v průměru za 2,6 kola bez ztrát. Souboj 4 heroes level 5 proti 4 Skeletonům je příliš lehký: otevřená otázka, jaké nepřátele a kolik.
+
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
 - Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.
@@ -97,6 +100,6 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milníky 5 a 6 a pošle připomínky; posoudí reely.
-2. Milník 7: AI nepřátel (Counterspell až s nepřátelským kouzelníkem, zeptat se).
-3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+1. Autor odehraje milníky 5–7 a pošle připomínky; posoudí reely.
+2. Rozhodnout obtížnost mise (silnější nestvůry ze SRD, případně nepřátelský kouzelník kvůli Counterspellu).
+3. Milník 8: grafika, animace, UI, zvuk. Začít lineup scénou s modely (`docs/ART.md`).

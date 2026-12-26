@@ -183,14 +183,17 @@ func _ready() -> void:
 	add_child(_tooltip)
 
 
-func show_state(state: BattleState, attack_index: int, spell_index: int = -1) -> void:
+func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
+		locked: bool = false) -> void:
 	var unit: Unit = state.current_unit()
-	var active: bool = state.check_actor(unit.id).is_empty()
+	var active: bool = state.check_actor(unit.id).is_empty() and not locked
 	_status.text = "Round %d, turn: %s\nHP %d/%d   AC %d\nMovement %d ft (Speed %d ft)\nAction: %s\nBonus action: %s\nReaction: %s" % [
 		state.round_number, unit.display_name, unit.hp, unit.max_hp, unit.ac,
 		unit.movement_left * 5, unit.current_speed() * 5, _mark(unit.action_available),
 		_mark(unit.bonus_action_available), _mark(unit.reaction_available)]
 	_status.text += _resources(unit)
+	# Režimy reakcí v tahu počítače nedávají smysl.
+	_mode_row.visible = not locked
 	var winner: int = state.winner()
 	if winner >= 0:
 		_status.text = "VICTORY" if winner == 0 else "DEFEAT"
@@ -209,6 +212,9 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1) ->
 		_attacks.add_child(button)
 
 	_show_spells(state, unit, spell_index)
+	if locked:
+		for button: Node in _spells.get_children():
+			(button as Button).disabled = true
 	var has_action: bool = active and unit.action_available
 	_general_buttons["dash"].disabled = not has_action
 	_general_buttons["dodge"].disabled = not has_action
@@ -227,7 +233,7 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1) ->
 	_show_abilities(unit, active)
 	_abilities.get_parent().get_parent().visible = unit.spells.is_empty()
 	_spell_panel.visible = not unit.spells.is_empty()
-	_end_turn.disabled = winner >= 0 or state.is_paused()
+	_end_turn.disabled = winner >= 0 or state.is_paused() or locked
 	_restart.visible = winner >= 0
 	_end_turn.visible = winner < 0
 	# Jen při nových záznamech, ať se neztratí odrolování zpátky.
