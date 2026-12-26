@@ -3,3 +3,4 @@ my_input/*
 
 .godot/
 .claude/settings.local.json
+__pycache__/
