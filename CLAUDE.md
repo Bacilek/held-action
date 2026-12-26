@@ -62,6 +62,5 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, náhrada mrtvých postav, startovní level kampaně, species a tvorba postavy, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Stáhnout SRD 5.2.1 do `docs/srd/`.
 1. Vyptat se na otevřené body a doplnit `SPEC.md`.
 2. Milník 1: projekt, mřížka, pohyb, GUT.
