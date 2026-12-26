@@ -42,9 +42,11 @@ Poslední aktualizace: 2026-12-26.
 
 **Hotovo**
 - Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). 
-- Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`. 15 testů prochází. `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
+- Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`.  `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
+- Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. 25 testů prochází. Autor ho zatím neodehrál. Nepřátele zatím ovládá hráč (AI je milník 7).
 
 **Rozhodnuto**
+- Cover jako v SRD (half, three-quarters, total) v milníku 4; tooltip po najetí ho bude ukazovat, stejně jako terén.
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
 - Commity jdou pod e-mailem z globálního git configu.
 - Grafika: stylizovaný temnější low-poly, vlastní modely z Blenderu, jen zdarma. Placené věci se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
@@ -59,13 +61,13 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- Popisek nebo nápověda k polím (těžký terén), zatím nenaplánováno.
-- `docs/DEVIATIONS.md` vznikne s první odchylkou.
+- Dodge a Disengage (přijdou s útoky a reakcemi).
+- Volba pořadí hráčem při remíze iniciativy (viz `docs/DEVIATIONS.md`).
+- Bonusy iniciativy hrdinů v `game/test_map.gd` jsou vymyšlené, dokud nebudou předpřipravené postavy.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Milník 1 je odehraný a přijatý.
-2. Milník 2: iniciativa a ekonomika tahu (`RefreshMovementCommand` pak nahradit začátkem tahu).
-3. Po milníku 1 nebo 2: lineup scéna s modely (`docs/ART.md`).
-
+1. Autor odehraje milník 2 a pošle připomínky.
+2. Milník 3: útoky, HP, smrt (přidá Dodge; po něm má být hratelný souboj).
+3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

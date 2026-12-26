@@ -16,6 +16,8 @@ func validate(state: BattleState) -> String:
 	var unit: Unit = state.get_unit(unit_id)
 	if unit == null:
 		return "Neznámá postava."
+	if state.current_unit() != unit:
+		return "Postava není na tahu."
 	if path.is_empty():
 		return "Prázdná cesta."
 	var from: Vector2i = unit.cell

@@ -9,10 +9,13 @@ func before_each() -> void:
 	_grid = Grid.new(Vector2i(10, 10))
 	_state = BattleState.new(_grid)
 	_hero = Unit.new(1, "Hero", 0, Vector2i(1, 1), 6)
+	_hero.initiative_bonus = 100
 	_state.add_unit(_hero)
 
 
 func _move(cells: Array[Vector2i]) -> String:
+	if not _state.is_started():
+		_state.apply(StartBattleCommand.new())
 	return _state.apply(MoveCommand.new(_hero.id, cells))
 
 
@@ -75,12 +78,6 @@ func test_command_runs_one_square_per_step() -> void:
 	assert_false(command.step(_state))
 	assert_eq(_hero.cell, Vector2i(2, 1))
 	assert_true(command.step(_state))
-
-
-func test_refresh_restores_movement() -> void:
-	_move([Vector2i(2, 1)])
-	_state.apply(RefreshMovementCommand.new())
-	assert_eq(_hero.movement_left, 6)
 
 
 func test_reachable_respects_speed_on_open_field() -> void:

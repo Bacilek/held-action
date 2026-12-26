@@ -5,31 +5,43 @@ extends Node3D
 const STEP_SECONDS: float = 0.12
 const TEAM_COLORS: Array[Color] = [Color("#3d7bc4"), Color("#b4383a")]
 
-var _state: BattleState = TestMap.create()
+var _state: BattleState
 var _unit_nodes: Dictionary = {}
 var _paths: Dictionary = {}
-var _selected: Unit
 var _busy: bool = false
+var _hud: Hud
 
 var _camera_pivot: Node3D
 var _camera: Camera3D
 var _highlights: Node3D
-var _label: Label
 
 
 func _ready() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var capturing: bool = args.size() == 2 and args[0] == "--capture"
+	# Snímky mají pevný seed, hra pokaždé jiný.
+	var rng_seed: int = 1 if capturing else int(Time.get_unix_time_from_system())
+	print("Seed boje: %d" % rng_seed)
+	_state = TestMap.create(rng_seed)
 	_build_environment()
 	_build_map()
 	for unit: Unit in _state.units.values():
 		_unit_nodes[unit.id] = _build_unit(unit)
 	_highlights = Node3D.new()
 	add_child(_highlights)
-	_select(null)
-
-	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if args.size() == 2 and args[0] == "--capture":
-		_select(_state.get_unit(1))
+	_hud = Hud.new()
+	_hud.dash_pressed.connect(_dash)
+	_hud.end_turn_pressed.connect(_end_turn)
+	add_child(_hud)
+	_state.apply(StartBattleCommand.new())
+	_refresh()
+	if capturing:
 		_capture(args[1])
+
+
+func _process(_delta: float) -> void:
+	var mouse: Vector2 = get_viewport().get_mouse_position()
+	_hud.show_tooltip(_terrain_text(_hovered_cell(mouse)), mouse)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -38,8 +50,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		match click.button_index:
 			MOUSE_BUTTON_LEFT:
 				_click(_cell_under(click.position))
-			MOUSE_BUTTON_RIGHT:
-				_select(null)
 			MOUSE_BUTTON_WHEEL_UP:
 				_camera.size = maxf(6.0, _camera.size - 1.0)
 			MOUSE_BUTTON_WHEEL_DOWN:
@@ -52,26 +62,21 @@ func _unhandled_input(event: InputEvent) -> void:
 				_camera_pivot.rotation_degrees.y -= 90.0
 			KEY_E:
 				_camera_pivot.rotation_degrees.y += 90.0
+			KEY_F:
+				_dash()
 			KEY_SPACE:
-				if not _busy:
-					_state.apply(RefreshMovementCommand.new())
-					_select(_selected)
+				_end_turn()
 
 
 func _click(cell: Vector2i) -> void:
-	if _busy:
-		return
-	var unit: Unit = _state.unit_at(cell)
-	if unit != null:
-		_select(unit)
-	elif _selected != null and _paths.has(cell):
-		_move(_selected, _paths[cell])
+	if not _busy and _paths.has(cell):
+		_move(_state.current_unit(), _paths[cell])
 
 
 func _move(unit: Unit, path: Array[Vector2i]) -> void:
 	var error: String = _state.apply(MoveCommand.new(unit.id, path))
 	if not error.is_empty():
-		_label.text = error
+		push_warning(error)
 		return
 	_busy = true
 	_clear_highlights()
@@ -80,25 +85,30 @@ func _move(unit: Unit, path: Array[Vector2i]) -> void:
 		tween.tween_property(_unit_nodes[unit.id], "position", _to_world(cell), STEP_SECONDS)
 	await tween.finished
 	_busy = false
-	_select(unit)
+	_refresh()
 
 
-func _select(unit: Unit) -> void:
-	_selected = unit
-	_paths = {}
-	_clear_highlights()
-	var help: String = "LMB výběr a pohyb, RMB zrušit, Q/E kamera, kolečko zoom, mezerník obnoví pohyb"
-	if unit == null:
-		_label.text = help
-		return
+func _dash() -> void:
+	if not _busy and _state.apply(DashCommand.new(_state.current_unit().id)).is_empty():
+		_refresh()
+
+
+func _end_turn() -> void:
+	if not _busy and _state.apply(EndTurnCommand.new()).is_empty():
+		_refresh()
+
+
+## Zvýrazní postavu na tahu, její dosah a překreslí HUD.
+func _refresh() -> void:
+	var unit: Unit = _state.current_unit()
 	_paths = Pathfinder.reachable(_state, unit)
+	_clear_highlights()
 	for cell: Vector2i in _paths:
 		_add_box(_highlights, _to_world(cell) + Vector3(0, 0.01, 0), Vector3(0.82, 0.02, 0.82),
 			Color(TEAM_COLORS[unit.team], 0.5))
 	_add_box(_highlights, _to_world(unit.cell) + Vector3(0, 0.01, 0), Vector3(0.95, 0.02, 0.95),
 		Color("#e8c15a"))
-	_label.text = "%s: pohyb %d / %d ft\n%s" % [
-		unit.display_name, unit.movement_left * 5, unit.speed * 5, help]
+	_hud.show_state(_state)
 
 
 func _clear_highlights() -> void:
@@ -106,13 +116,30 @@ func _clear_highlights() -> void:
 		child.queue_free()
 
 
+## Pole pod kurzorem. Zdi jsou vysoké, proto se zkouší i roviny nad podlahou.
+func _hovered_cell(screen: Vector2) -> Vector2i:
+	for height: float in [1.2, 0.6]:
+		var cell: Vector2i = _cell_under(screen, height)
+		if _state.grid.is_wall(cell):
+			return cell
+	return _cell_under(screen)
+
+
+func _terrain_text(cell: Vector2i) -> String:
+	if _state.grid.is_wall(cell):
+		return "Zeď\nNeprůchozí"
+	if _state.grid.is_difficult(cell):
+		return "Těžký terén\nVstup na pole stojí 10 ft místo 5 ft"
+	return ""
+
+
 func _to_world(cell: Vector2i) -> Vector3:
 	var half: Vector2 = Vector2(_state.grid.size - Vector2i.ONE) / 2.0
 	return Vector3(cell.x - half.x, 0.0, cell.y - half.y)
 
 
-func _cell_under(screen: Vector2) -> Vector2i:
-	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(
+func _cell_under(screen: Vector2, height: float = 0.0) -> Vector2i:
+	var hit: Variant = Plane(Vector3.UP, height).intersects_ray(
 		_camera.project_ray_origin(screen), _camera.project_ray_normal(screen))
 	if hit == null:
 		return Vector2i(-1, -1)
@@ -201,12 +228,6 @@ func _build_environment() -> void:
 	_camera.rotation_degrees.x = -45.0
 	_camera.position = Vector3(0, 20, 20)
 	_camera_pivot.add_child(_camera)
-
-	var layer := CanvasLayer.new()
-	_label = Label.new()
-	_label.position = Vector2(20, 16)
-	layer.add_child(_label)
-	add_child(layer)
 
 
 func _capture(path: String) -> void:
