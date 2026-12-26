@@ -27,6 +27,8 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 - Repo je veřejné. Nic z `my_input/` do něj nekopíruj doslova ani jako soubor, jen vlastní shrnutí.
 
 ## Kontrola
+- Po přidání nové `class_name` spusť nejdřív `godot --headless --path . --import`.
+- Snímek scény: `godot --path . -- --capture <soubor.png>` (bez `--headless`).
 - Ke každému pravidlu napiš test (GUT).
 - Spuštění testů: `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit`
 - "Hotovo" hlas až s výstupem testů. U vizuálních změn přidej screenshot nebo popiš, co má autor zkontrolovat.
@@ -39,7 +41,8 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 Poslední aktualizace: 2026-12-26.
 
 **Hotovo**
-- Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). Žádný herní kód ani Godot projekt.
+- Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). 
+- Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`. 15 testů prochází. `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji zatím neodehrál.
 
 **Rozhodnuto**
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
@@ -56,11 +59,12 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- GUT 9.7.1 (nainstaluje se s projektem v milníku 1).
 - `docs/DEVIATIONS.md` vznikne s první odchylkou.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Vyptat se na otevřené body a doplnit `SPEC.md`.
-2. Milník 1: projekt, mřížka, pohyb, GUT.
+1. Autor odehraje milník 1 a pošle připomínky.
+2. Milník 2: iniciativa a ekonomika tahu (`RefreshMovementCommand` pak nahradit začátkem tahu).
+3. Po milníku 1 nebo 2: lineup scéna s modely (`docs/ART.md`).
+

@@ -5,7 +5,9 @@ Tahová taktická hra pro PC: malý tým, krytí, line of sight, trvalá smrt a 
 *Held Action* je pracovní název repozitáře, název hry ještě není rozhodnutý.
 
 ## Stav
-Příprava. Zatím jen zadání a pravidla projektu, žádný hratelný build.
+Milník 1: pohyb po mřížce se zdmi a těžkým terénem, zatím s dočasnými figurkami.
+
+Spuštění: otevři `project.godot` v Godotu 4.7 a dej F5. Ovládání: levé tlačítko výběr a pohyb, pravé zrušit, Q/E otočit kameru, kolečko zoom, mezerník obnoví pohyb.
 
 ## Plán
 Nejdřív jedna kvalitní mise (4 hrdinové proti 4 až 6 nepřátelům), potom co-op, krátká kampaň a další kampaně.
@@ -30,6 +32,8 @@ Nejdřív jedna kvalitní mise (4 hrdinové proti 4 až 6 nepřátelům), potom 
 |---|---|
 | `SPEC.md` | zadání hry |
 | `CLAUDE.md` | pravidla pro vývoj s Claude Code a aktuální stav |
+| `core/`, `game/`, `tests/` | pravidla, scény, testy |
+| `docs/srd/` | SRD 5.2.1 jako text |
 | `docs/ART.md` | pravidla grafiky |
 | `ASSETS.md` | seznam cizích assetů a licencí |
 | `tools/` | skripty pro modely a zkušební prohlížeč |
