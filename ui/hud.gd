@@ -97,7 +97,7 @@ func _ready() -> void:
 func show_state(state: BattleState, attack_index: int) -> void:
 	var unit: Unit = state.current_unit()
 	var active: bool = state.check_actor(unit.id).is_empty()
-	_status.text = "Round %d, turn: %s\nHP %d/%d   AC %d\nMovement %d ft (Speed %d ft)\nAction: %s   Bonus action: %s   Reaction: %s" % [
+	_status.text = "Round %d, turn: %s\nHP %d/%d   AC %d\nMovement %d ft (Speed %d ft)\nAction: %s\nBonus action: %s\nReaction: %s" % [
 		state.round_number, unit.display_name, unit.hp, unit.max_hp, unit.ac,
 		unit.movement_left * 5, unit.speed * 5, _mark(unit.action_available),
 		_mark(unit.bonus_action_available), _mark(unit.reaction_available)]
