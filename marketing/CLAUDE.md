@@ -8,6 +8,9 @@ Instagram reels. Dělá je celé Claude (autor nestříhá).
 - **Po větším pokroku (mechanika, animace, grafika): přetoč scénu, která už v nějakém reelu byla, a ukaž starou a novou verzi vedle sebe** (v 9:16 nad sebou), stejné rozestavení a kamera.
 - Nikdy „D&D“ ani „XCOM“.
 
+## Kdy vzniká
+Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) vyrob **návrh reelu sám, bez vyzvání**. Autor ho jen projde a buď smaže, upraví, nebo použije. Nikam ho nezveřejňuj. Na konci úkolu napiš cestu k videu.
+
 ## Připomínky autora, které platí pro další reely
 - Titulek musí dávat smysl i tomu, kdo hru nezná. Ne „wait.“, ale co se děje.
 - Žádné trhání kamery ani otřesy. Ve srovnání stojí kamera (vlastní `Camera3D`, hra svou posouvá).

@@ -12,6 +12,7 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 1. Aktualizuj sekci **Stav**: co je hotové, co se rozhodlo a proč, co je další krok.
 2. Nové trvalé pravidlo nebo kontext zapiš sem, do `docs/` nebo do `CLAUDE.md` v příslušné podsložce. `CLAUDE.md` můžeš kdykoliv zakládat a přepisovat.
 3. Commit a push.
+4. Po větším pokroku vyrob bez vyzvání návrh reelu (`marketing/CLAUDE.md`).
 
 ## Závazné
 - Když si nejsi jistý, co autor chce, zeptej se. Ptej se klidně často.
