@@ -9,7 +9,7 @@ var turn_order: Array[int] = []
 var turn_index: int = 0
 var round_number: int = 0
 ## Průběh boje pro hráče, anglicky.
-var log: PackedStringArray = []
+var log: Array[LogEntry] = []
 ## Jediný zdroj náhody v boji.
 var _rng := RandomNumberGenerator.new()
 
@@ -42,6 +42,13 @@ func unit_at(cell: Vector2i) -> Unit:
 		if unit.cell == cell and not unit.dead:
 			return unit
 	return null
+
+
+## Přidá záznam do logu a vrátí ho, aby šel doplnit.
+func note(text: String = "") -> LogEntry:
+	var entry := LogEntry.new().add(text)
+	log.append(entry)
+	return entry
 
 
 func roll(sides: int) -> int:
@@ -105,21 +112,24 @@ func advance_turn() -> void:
 func death_save(unit: Unit, natural: int) -> void:
 	if natural == 20:
 		_wake(unit, 1)
-		log.append("%s rolls a 20 on a death save and regains 1 HP." % unit.display_name)
+		note("%s death save " % unit.display_name).add_value(natural, "d20: 20").add(
+			": regains 1 HP")
 		return
 	if natural >= 10:
 		unit.death_successes += 1
 	else:
 		unit.death_failures += 2 if natural == 1 else 1
-	log.append("%s death save: %d (successes %d, failures %d)." % [
-		unit.display_name, natural, unit.death_successes, mini(unit.death_failures, 3)])
+	note("%s death save " % unit.display_name).add_value(natural,
+		"d20: %d\n10 or higher succeeds, 1 counts as two failures" % natural).add(
+		": %s\nSuccesses %d/3, failures %d/3" % ["success" if natural >= 10 else "failure",
+		unit.death_successes, mini(unit.death_failures, 3)])
 	if unit.death_failures >= 3:
 		_die(unit)
 	elif unit.death_successes >= 3:
 		unit.stable = true
 		unit.death_successes = 0
 		unit.death_failures = 0
-		log.append("%s is stable." % unit.display_name)
+		note("%s is stable." % unit.display_name)
 
 
 func damage(unit: Unit, amount: int, critical: bool) -> void:
@@ -140,7 +150,7 @@ func damage(unit: Unit, amount: int, critical: bool) -> void:
 		return
 	unit.prone = true
 	unit.dodging = false
-	log.append("%s falls unconscious." % unit.display_name)
+	note("%s falls unconscious." % unit.display_name)
 
 
 func _wake(unit: Unit, hit_points: int) -> void:
@@ -153,7 +163,7 @@ func _wake(unit: Unit, hit_points: int) -> void:
 func _die(unit: Unit) -> void:
 	unit.hp = 0
 	unit.dead = true
-	log.append("%s dies." % unit.display_name)
+	note("%s dies." % unit.display_name)
 
 
 ## Cena vstupu na pole v polích pohybu, nebo -1, když tudy postava nesmí.

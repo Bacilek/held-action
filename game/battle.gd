@@ -11,6 +11,9 @@ var _paths: Dictionary = {}
 var _busy: bool = false
 var _hud: Hud
 var _attack_index: int = 0
+## Zdi, které jdou zprůhlednit: [MeshInstance3D, AABB].
+var _walls: Array[Array] = []
+var _cursor: MeshInstance3D
 
 var _camera_pivot: Node3D
 var _camera: Camera3D
@@ -39,6 +42,7 @@ func _ready() -> void:
 	_hud.end_turn_pressed.connect(_end_turn)
 	add_child(_hud)
 	_state.apply(StartBattleCommand.new())
+	_cursor = _add_box(self, Vector3.ZERO, Vector3(0.96, 0.03, 0.96), Color(1, 1, 1, 0.25))
 	_refresh()
 	if capturing:
 		_capture(args[1])
@@ -46,7 +50,12 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
-	_hud.show_tooltip(_tooltip_for(_hovered_cell(mouse)), mouse)
+	var on_map: bool = not _hud.is_over_panel(mouse)
+	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
+	_fade_walls(mouse, on_map)
+	_cursor.visible = _state.grid.is_inside(cell) and not _state.grid.is_wall(cell)
+	_cursor.position = _to_world(cell) + Vector3(0, 0.03, 0)
+	_hud.show_tooltip(_tooltip_for(cell) if on_map else "", mouse)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -59,6 +68,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_camera.size = maxf(6.0, _camera.size - 1.0)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				_camera.size = minf(18.0, _camera.size + 1.0)
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and motion.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		_camera_pivot.rotation_degrees.y -= motion.relative.x * 0.4
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:
@@ -167,12 +180,10 @@ func _clear_highlights() -> void:
 		child.queue_free()
 
 
-## Pole pod kurzorem. Zdi a figurky jsou vysoké, proto se zkouší i roviny nad podlahou.
+## Pole pod kurzorem. Myš míří skrz zdi na podlahu; figurky jsou vysoké, proto mají přednost.
 func _hovered_cell(screen: Vector2) -> Vector2i:
-	for height: float in [1.2, 0.8, 0.45]:
+	for height: float in [0.8, 0.45]:
 		var cell: Vector2i = _cell_under(screen, height)
-		if _state.grid.is_wall(cell):
-			return cell
 		if _state.unit_at(cell) != null:
 			var centre: Vector3 = _to_world(cell)
 			var hit: Vector3 = Plane(Vector3.UP, height).intersects_ray(
@@ -180,6 +191,18 @@ func _hovered_cell(screen: Vector2) -> Vector2i:
 			if Vector2(hit.x - centre.x, hit.z - centre.z).length() < 0.35:
 				return cell
 	return _cell_under(screen)
+
+
+## Zprůhlední zdi, přes které myš míří.
+func _fade_walls(screen: Vector2, on_map: bool) -> void:
+	var from: Vector3 = _camera.project_ray_origin(screen)
+	var direction: Vector3 = _camera.project_ray_normal(screen)
+	for wall: Array in _walls:
+		var faded: bool = on_map and (wall[1] as AABB).intersects_ray(from, direction) != null
+		var material := (wall[0] as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		material.albedo_color.a = 0.22 if faded else 1.0
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if faded \
+			else BaseMaterial3D.TRANSPARENCY_DISABLED
 
 
 func _tooltip_for(cell: Vector2i) -> String:
@@ -244,8 +267,10 @@ func _build_map() -> void:
 				color = Color("#6e5a3c")
 			_add_box(self, _to_world(cell) + Vector3(0, -0.1, 0), Vector3(0.96, 0.2, 0.96), color)
 			if _state.grid.is_wall(cell):
-				_add_box(self, _to_world(cell) + Vector3(0, 0.6, 0), Vector3(1.0, 1.2, 1.0),
-					Color("#2f2e35"))
+				var centre: Vector3 = _to_world(cell) + Vector3(0, 0.6, 0)
+				var box := Vector3(1.0, 1.2, 1.0)
+				_walls.append([_add_box(self, centre, box, Color("#2f2e35")),
+					AABB(centre - box / 2.0, box)])
 
 
 ## Dočasné figurky, dokud nebudou modely.
@@ -282,13 +307,13 @@ func _update_unit(unit: Unit) -> void:
 	body.position.y = 0.3 if unit.prone else 0.55
 
 
-func _add_box(parent: Node, at: Vector3, box_size: Vector3, color: Color) -> void:
+func _add_box(parent: Node, at: Vector3, box_size: Vector3, color: Color) -> MeshInstance3D:
 	var box := BoxMesh.new()
 	box.size = box_size
-	_add_mesh(parent, box, at, color)
+	return _add_mesh(parent, box, at, color)
 
 
-func _add_mesh(parent: Node, mesh: PrimitiveMesh, at: Vector3, color: Color) -> void:
+func _add_mesh(parent: Node, mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	if color.a < 1.0:
@@ -298,6 +323,7 @@ func _add_mesh(parent: Node, mesh: PrimitiveMesh, at: Vector3, color: Color) -> 
 	instance.mesh = mesh
 	instance.position = at
 	parent.add_child(instance)
+	return instance
 
 
 func _build_environment() -> void:
@@ -321,7 +347,9 @@ func _build_environment() -> void:
 	add_child(_camera_pivot)
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.size = 13.0
+	_camera.size = 14.0
+	# Mapa posunutá doleva, vpravo je log.
+	_camera.h_offset = 2.5
 	_camera.rotation_degrees.x = -45.0
 	_camera.position = Vector3(0, 20, 20)
 	_camera_pivot.add_child(_camera)

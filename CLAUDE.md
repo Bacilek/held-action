@@ -45,11 +45,13 @@ Poslední aktualizace: 2026-12-26.
 - Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). 
 - Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`.  `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
 - Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. Autor ho vyzkoušel (2026-12-26). Nepřátele zatím ovládá hráč (AI je milník 7).
-- Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). 43 testů prochází. Autor ho zatím neodehrál.
+- Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). Autor ho zkouší.
+- Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 44 testů prochází.
 
 **Rozhodnuto**
 - Hra je celá anglicky.
 - Remízy v iniciativě rozhoduje náhoda (seedovaná).
+- Log ukazuje součty, rozpis hodů až po najetí.
 - Cover jako v SRD (half, three-quarters, total) v milníku 4; tooltip po najetí ho bude ukazovat, stejně jako terén.
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
 - Commity jdou pod e-mailem z globálního git configu.

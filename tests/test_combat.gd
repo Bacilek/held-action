@@ -162,7 +162,7 @@ func test_turn_of_downed_hero_rolls_death_save() -> void:
 	_state.apply(EndTurnCommand.new())
 	while _state.current_unit() != _hero:
 		_state.apply(EndTurnCommand.new())
-	assert_true(_state.log[-1].contains("death save") or _state.log[-1].contains("regains"))
+	assert_true(_state.log[-1].plain().contains("death save"))
 
 
 func test_dead_and_stable_are_skipped() -> void:
@@ -186,3 +186,14 @@ func test_prone_crawls_and_stands_up() -> void:
 	assert_eq(_state.apply(StandUpCommand.new(1)), "")
 	assert_false(_hero.prone)
 	assert_eq(_hero.movement_left, 3)
+
+
+func test_attack_log_shows_totals_with_breakdown() -> void:
+	_enemy.ac = -100
+	_enemy.hp = 100
+	_state.apply(AttackCommand.new(1, 2))
+	var values: Array = _state.log[-1].parts.filter(func(part: Variant) -> bool: return part is Array)
+	assert_eq(values.size(), 2)
+	assert_string_contains(values[0][1], "+100 attack bonus")
+	assert_string_contains(values[1][1], "d1: 1")
+	assert_eq(int(values[1][0]), 100 - _enemy.hp)

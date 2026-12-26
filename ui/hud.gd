@@ -10,12 +10,14 @@ signal end_turn_pressed
 signal attack_selected(index: int)
 signal restart_pressed
 
-const HELP: String = "LMB move / attack, Q/E rotate camera, mouse wheel zoom"
-const LOG_LINES: int = 6
+const HELP: String = "LMB move / attack, Q/E or middle drag to rotate, mouse wheel zoom"
+const PANEL_WIDTH: float = 320.0
 
 var _status := Label.new()
 var _order := RichTextLabel.new()
-var _log := Label.new()
+var _log_panel := PanelContainer.new()
+var _log := RichTextLabel.new()
+var _logged: int = 0
 var _attacks := HBoxContainer.new()
 var _dash := Button.new()
 var _dodge := Button.new()
@@ -47,7 +49,6 @@ func _ready() -> void:
 	bottom.offset_top = -20.0
 	bottom.offset_bottom = -20.0
 	add_child(bottom)
-	bottom.add_child(_log)
 	var help := Label.new()
 	help.text = HELP
 	bottom.add_child(help)
@@ -61,6 +62,31 @@ func _ready() -> void:
 	_setup(_restart, "New battle (R)", restart_pressed)
 	for button: Button in [_dash, _dodge, _stand_up, _end_turn, _restart]:
 		buttons.add_child(button)
+
+	_log_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_log_panel.offset_left = -PANEL_WIDTH - 12.0
+	_log_panel.offset_right = -12.0
+	_log_panel.offset_top = 260.0
+	_log_panel.offset_bottom = -12.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#15161e")
+	style.border_color = Color("#44475c")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+	_log_panel.add_theme_stylebox_override("panel", style)
+	add_child(_log_panel)
+	var column := VBoxContainer.new()
+	_log_panel.add_child(column)
+	var title := Label.new()
+	title.text = "Combat log"
+	column.add_child(title)
+	column.add_child(HSeparator.new())
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log.add_theme_font_size_override("normal_font_size", 14)
+	column.add_child(_log)
 
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tooltip.visible = false
@@ -97,7 +123,13 @@ func show_state(state: BattleState, attack_index: int) -> void:
 	_stand_up.visible = active and unit.prone
 	_end_turn.disabled = winner >= 0
 	_restart.visible = winner >= 0
-	_log.text = "\n".join(state.log.slice(maxi(state.log.size() - LOG_LINES, 0)))
+	# Jen při nových záznamech, ať se neztratí odrolování zpátky.
+	if state.log.size() != _logged:
+		_logged = state.log.size()
+		var entries: PackedStringArray = []
+		for entry: LogEntry in state.log:
+			entries.append(_bbcode(entry))
+		_log.text = "\n\n".join(entries)
 
 	var lines: PackedStringArray = ["Initiative"]
 	for unit_id: int in state.turn_order:
@@ -114,6 +146,21 @@ func show_state(state: BattleState, attack_index: int) -> void:
 			line = "[color=#777777]%s[/color]" % line
 		lines.append(line)
 	_order.text = "\n".join(lines)
+
+
+func is_over_panel(at: Vector2) -> bool:
+	return _log_panel.get_global_rect().has_point(at)
+
+
+## Hodnoty s rozpisem jsou barevné a podtržené, rozpis se ukáže po najetí.
+static func _bbcode(entry: LogEntry) -> String:
+	var result: String = ""
+	for part: Variant in entry.parts:
+		if part is String:
+			result += (part as String).replace("[", "[lb]")
+		else:
+			result += "[hint=%s][color=#e8c15a]%s[/color][/hint]" % [part[1], part[0]]
+	return result
 
 
 ## Prázdný text tooltip schová.

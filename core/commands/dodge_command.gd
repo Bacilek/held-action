@@ -20,5 +20,5 @@ func step(state: BattleState) -> bool:
 	var unit: Unit = state.get_unit(unit_id)
 	unit.action_available = false
 	unit.dodging = true
-	state.log.append("%s takes the Dodge action." % unit.display_name)
+	state.note("%s takes the Dodge action." % unit.display_name)
 	return true

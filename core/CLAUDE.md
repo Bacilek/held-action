@@ -9,3 +9,4 @@ Pravidla hry bez scén, UI a grafiky. Testy v `tests/`.
 - Náhoda jen přes `BattleState.roll()` / `roll_d20()` (seed v konstruktoru).
 - Pohyb a akce nejdřív volají `BattleState.check_actor()`. Začátek tahu a death save řeší `BattleState.advance_turn()`.
 - Čísla útoku (dosah, advantage, šance) počítá jen `AttackRules.preview()`, aby UI a `AttackCommand` nemohly ukazovat něco jiného.
+- Do logu přes `BattleState.note()`. Hodnoty přidávej `LogEntry.add_value(součet, rozpis)`.
