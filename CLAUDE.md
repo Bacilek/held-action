@@ -39,7 +39,7 @@ Autor mezi prompty dává `/clear`, takže nic z minulé konverzace nevíš.
 Poslední aktualizace: 2026-12-26.
 
 **Hotovo**
-- Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). Žádný herní kód ani Godot projekt.
+- Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). Žádný herní kód ani Godot projekt.
 
 **Rozhodnuto**
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
@@ -57,12 +57,11 @@ Poslední aktualizace: 2026-12-26.
 
 **Chybí**
 - GUT 9.7.1 (nainstaluje se s projektem v milníku 1).
-- `docs/srd/` neexistuje. Bez SRD neimplementuj pravidla.
 - `docs/DEVIATIONS.md` vznikne s první odchylkou.
 
 **Otevřené body** (SPEC): název hry, náhrada mrtvých postav, startovní level kampaně, species a tvorba postavy, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
 1. Stáhnout SRD 5.2.1 do `docs/srd/`.
-2. Vyptat se na otevřené body a doplnit `SPEC.md`.
-3. Milník 1: projekt, mřížka, pohyb, GUT.
+1. Vyptat se na otevřené body a doplnit `SPEC.md`.
+2. Milník 1: projekt, mřížka, pohyb, GUT.
