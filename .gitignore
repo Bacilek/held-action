@@ -6,3 +6,9 @@ my_input/*
 __pycache__/
 docs/srd/*.pdf
 !my_input/.gdignore
+marketing/*/frames/
+marketing/*/assets/
+marketing/*/renders/
+marketing/*/.media/
+marketing/*/.hyperframes/
+marketing/*/snapshots/

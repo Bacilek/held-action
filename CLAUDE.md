@@ -51,6 +51,10 @@ Poslední aktualizace: 2026-12-26.
 - Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. Autor ho zatím neodehrál.
 - `/code-review` milníku 5: všech 6 nálezů opraveno, 65 testů prochází. Potom `/code-review core game ui` celého kódu: 6 drobností, opraveno. 66 testů prochází.
 
+**Marketing**
+- Instagram reels z vývoje dělá Claude. Krátké teasery na zaujetí, ne devlogy. Anglicky, jen hra, titulky a efekty, bez obličeje; TTS jen kdyby neznělo roboticky; hudbu přidá autor v Instagramu. Název „Held Action“. Nikdy „D&D“ ani „XCOM“.
+- Reel 01 (teaser, 12,8 s): `marketing/reel_01/` (postup v jeho `README.md`), video v `renders/` je jen lokální. Čeká na autorovo posouzení.
+
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
 - Nízké překážky jsou neprůchozí; některé postavy je budou umět překonat (později).
