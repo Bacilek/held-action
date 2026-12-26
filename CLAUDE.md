@@ -46,15 +46,19 @@ Poslední aktualizace: 2026-12-26.
 - Commity jdou pod e-mailem z globálního git configu.
 - Grafika: stylizovaný temnější low-poly, nepřátelé podle dostupných assetů, jen zdarma. Placené assety se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
 
+**Prostředí**
+- Godot 4.7.2 (standard): `C:\Users\Doupo\Desktop\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe`. Není v `PATH`, v příkazech níže nahraď `godot` touhle cestou. Autor má i 4.6.3 mono, tu pro projekt nepoužívej.
+- Na 4.8 se zatím nepřechází: GUT (nejnovější 9.7.1) je pro 4.7.
+- Godot MCP se zatím nepoužívá, stačí příkazová řádka.
+
 **Chybí**
-- Godot není v `PATH` (nejspíš není nainstalovaný). Před instalací ověř, jestli GUT podporuje Godot 4.8, jinak vezmi 4.7.x (SPEC §8).
+- GUT 9.7.1 (nainstaluje se s projektem v milníku 1).
 - `docs/srd/` neexistuje. Bez SRD neimplementuj pravidla.
 - `docs/DEVIATIONS.md` vznikne s první odchylkou.
 
 **Otevřené body** (SPEC): název hry, náhrada mrtvých postav, startovní level kampaně, species a tvorba postavy, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Nainstalovat Godot a GUT.
-2. Stáhnout SRD 5.2.1 do `docs/srd/`.
-3. Vyptat se na otevřené body a doplnit `SPEC.md`.
-4. Milník 1: projekt, mřížka, pohyb, GUT.
+1. Stáhnout SRD 5.2.1 do `docs/srd/`.
+2. Vyptat se na otevřené body a doplnit `SPEC.md`.
+3. Milník 1: projekt, mřížka, pohyb, GUT.
