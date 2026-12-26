@@ -70,6 +70,36 @@ func roll_d20() -> int:
 	return roll(20)
 
 
+## Hod postavy. Halfling Luck: jedničku hodí znovu.
+func d20_for(unit: Unit) -> int:
+	var natural: int = roll_d20()
+	return roll_d20() if natural == 1 and unit.has("halfling_luck") else natural
+
+
+func heal(unit: Unit, amount: int) -> void:
+	if unit.dead or amount <= 0:
+		return
+	if unit.hp == 0:
+		_wake(unit, 0)
+	unit.hp = mini(unit.hp + amount, unit.max_hp)
+
+
+## Odstrčí postavu rovně od útočníka. Zastaví se o zeď, překážku nebo jinou postavu.
+func push(source: Unit, target: Unit, squares: int) -> int:
+	var direction: Vector2i = (target.cell - source.cell).sign()
+	var moved: int = 0
+	var from: Vector2i = target.cell
+	for i: int in squares:
+		var next: Vector2i = target.cell + direction
+		if not grid.can_step(target.cell, next) or unit_at(next) != null:
+			break
+		target.cell = next
+		moved += 1
+	if moved > 0:
+		queue_ready_triggers(target, from)
+	return moved
+
+
 ## Vítězný tým, nebo -1, dokud boj trvá. Tým bez postavy nad 0 HP prohrál.
 func winner() -> int:
 	var teams: Dictionary = {}
@@ -111,17 +141,36 @@ func has_active_enemy_within(unit: Unit, squares: int) -> bool:
 
 ## Posune pořadí na další postavu, která má tah. Mrtvé a stabilizované se přeskakují.
 func advance_turn() -> void:
+	_end_of_turn(current_unit())
 	for i: int in turn_order.size():
 		turn_index = (turn_index + 1) % turn_order.size()
 		if turn_index == 0:
 			round_number += 1
 		var unit: Unit = current_unit()
+		_start_of_turn(unit)
 		if unit.dead or unit.stable:
 			continue
 		unit.start_turn()
 		if unit.is_down():
-			death_save(unit, roll_d20())
+			death_save(unit, d20_for(unit))
 		return
+
+
+func _end_of_turn(unit: Unit) -> void:
+	if unit.vex_turns > 0:
+		unit.vex_turns -= 1
+		if unit.vex_turns == 0:
+			unit.vex_target = 0
+
+
+## Sneak Attack je jednou za tah (kohokoliv); Sap a Slow končí na začátku tahu útočníka.
+func _start_of_turn(starting: Unit) -> void:
+	for unit: Unit in units.values():
+		unit.sneak_used = false
+		if unit.sapped_by == starting.id:
+			unit.sapped_by = 0
+		if unit.slowed_by == starting.id:
+			unit.slowed_by = 0
 
 
 func death_save(unit: Unit, natural: int) -> void:
@@ -220,6 +269,7 @@ func _run() -> void:
 			var mode: Reaction.Mode = reactor.reaction_modes[reaction.type]
 			if mode == Reaction.Mode.NEVER or not _can_react(reaction):
 				_reactions.pop_front()
+				_decline(reaction)
 				continue
 			if mode == Reaction.Mode.ASK:
 				return
@@ -255,6 +305,21 @@ func answer_reaction(accept: bool) -> void:
 	var reaction: Reaction = _reactions.pop_front()
 	if accept:
 		_perform(reaction)
+	else:
+		_decline(reaction)
+
+
+## Zásah čeká na Uncanny Dodge. Řeší se dřív než ostatní reakce ve frontě.
+func queue_uncanny_dodge(defender: Unit, attacker: Unit, amount: int, critical: bool) -> void:
+	var reaction := Reaction.new(Reaction.Type.UNCANNY_DODGE, defender.id, attacker.id, -1)
+	reaction.damage = amount
+	reaction.critical = critical
+	_reactions.push_front(reaction)
+
+
+func _decline(reaction: Reaction) -> void:
+	if reaction.type == Reaction.Type.UNCANNY_DODGE:
+		damage(get_unit(reaction.reactor_id), reaction.damage, reaction.critical)
 
 
 func queue_opportunity_attacks(mover: Unit, to: Vector2i) -> void:
@@ -307,7 +372,11 @@ func watches(unit: Unit, cell: Vector2i) -> bool:
 func _can_react(reaction: Reaction) -> bool:
 	var reactor: Unit = get_unit(reaction.reactor_id)
 	var target: Unit = get_unit(reaction.target_id)
-	if reactor.is_down() or not reactor.reaction_available or target.is_down():
+	if reactor.is_down() or not reactor.reaction_available:
+		return false
+	if reaction.type == Reaction.Type.UNCANNY_DODGE:
+		return true
+	if target.is_down():
 		return false
 	return reaction.type != Reaction.Type.READY or reactor.ready_attack >= 0
 
@@ -315,6 +384,13 @@ func _can_react(reaction: Reaction) -> bool:
 func _perform(reaction: Reaction) -> void:
 	var reactor: Unit = get_unit(reaction.reactor_id)
 	reactor.reaction_available = false
+	if reaction.type == Reaction.Type.UNCANNY_DODGE:
+		var halved: int = reaction.damage >> 1
+		note("%s uses Uncanny Dodge: " % reactor.display_name).add_value(halved,
+			"%d halved, rounded down" % reaction.damage).add(" damage taken")
+		reactor.ready_attack = -1
+		damage(reactor, halved, reaction.critical)
+		return
 	# Bez reakce už Ready nemá čím spustit.
 	reactor.ready_attack = -1
 	AttackCommand.resolve(self, reactor, get_unit(reaction.target_id),

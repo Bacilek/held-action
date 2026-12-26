@@ -26,3 +26,10 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Ze středu nebo rohu pole útočníka (nejlepší varianta) vedou čáry na čtyři body uvnitř pole cíle.
 - Blokované zdí: 1–2 half, 3 three-quarters, 4 total cover.
 - Živá stojící postava na spojnici středů dává half cover.
+
+## Class features (milník 6, dočasná zjednodušení)
+- Pohyb zdarma (Tactical Shift, Withdraw, Remarkable Athlete) se nemusí použít hned: přičte se k pohybu tohoto tahu a čerpá se první. SRD: pohyb proběhne okamžitě. Po criticalu mimo vlastní tah nevzniká.
+- Cunning Action umí Dash a Disengage, Hide zatím ne (chybí stealth). Cunning Strike umí Trip a Withdraw, Poison ne (vyžaduje Poisoner's Kit).
+- Weapon Mastery Push a Sap se uplatní vždy, hráč je neodmítá.
+- Uncanny Dodge předpokládá, že Rogue útočníka vidí (neviditelnost se neřeší).
+- Chybí: Fighter Tactical Mind (ability checky ve hře nejsou), Heroic Inspiration (Human), rasové schopnosti Dwarfa a Elfa kromě HP.

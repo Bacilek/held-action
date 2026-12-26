@@ -26,6 +26,7 @@ display_name = "Skeleton"
 max_hp = 13
 ac = 14
 initiative_bonus = 3
+dex_save = 3
 initiative_group = "skeleton"
 vulnerabilities = PackedStringArray("Bludgeoning")
 immunities = PackedStringArray("Poison")

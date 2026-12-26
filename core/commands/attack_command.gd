@@ -1,6 +1,6 @@
 class_name AttackCommand
 extends Command
-## Action Attack: jeden útok na jeden cíl.
+## Action Attack: jeden útok na jeden cíl. S Extra Attack jich akce dá víc.
 
 var unit_id: int
 var target_id: int
@@ -19,7 +19,7 @@ func validate(state: BattleState) -> String:
 		return error
 	var unit: Unit = state.get_unit(unit_id)
 	var target: Unit = state.get_unit(target_id)
-	if not unit.action_available:
+	if not unit.can_attack():
 		return "Action already used."
 	if target == null or target.dead or target.team == unit.team:
 		return "Invalid target."
@@ -35,7 +35,10 @@ func validate(state: BattleState) -> String:
 
 func step(state: BattleState) -> bool:
 	var unit: Unit = state.get_unit(unit_id)
-	unit.action_available = false
+	if unit.attacks_left == 0:
+		unit.action_available = false
+		unit.attacks_left = unit.attacks_per_action
+	unit.attacks_left -= 1
 	resolve(state, unit, state.get_unit(target_id), unit.attacks[attack_index])
 	return true
 
@@ -45,10 +48,18 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		label: String = "") -> void:
 	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 
-	var natural: int = state.roll_d20()
+	# Jednorázové efekty se spotřebují hodem.
+	unit.aimed = false
+	unit.sapped_by = 0
+	if unit.vex_target == target.id:
+		unit.vex_target = 0
+		unit.vex_turns = 0
+
+	var natural: int = state.d20_for(unit)
+
 	var roll_text: String = "d20: %d" % natural
 	if preview.mode != 0:
-		var second: int = state.roll_d20()
+		var second: int = state.d20_for(unit)
 		var reasons: PackedStringArray = preview.advantage_reasons if preview.mode > 0 \
 			else preview.disadvantage_reasons
 		roll_text = "d20 with %s (%s): %d, %d" % [
@@ -67,7 +78,7 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		entry.add("miss")
 		return
 
-	var critical: bool = natural == 20 or preview.auto_crit
+	var critical: bool = natural >= unit.crit_min or preview.auto_crit
 	var dice: int = attack.dice_count * (2 if critical else 1)
 	var rolls: PackedStringArray = []
 	var raw: int = attack.damage_bonus
@@ -76,11 +87,27 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		rolls.append(str(value))
 		raw += value
 	raw = maxi(raw, 0)
+
+	var strike: Unit.CunningStrike = Unit.CunningStrike.OFF
+	var sneak_text: String = ""
+	if preview.sneak:
+		unit.sneak_used = true
+		var sneak_count: int = unit.sneak_dice
+		if unit.has("cunning_strike") and unit.cunning_strike != Unit.CunningStrike.OFF:
+			strike = unit.cunning_strike
+			sneak_count -= 1
+		var sneak_rolls: PackedStringArray = []
+		for i: int in sneak_count * (2 if critical else 1):
+			var value: int = state.roll(6)
+			sneak_rolls.append(str(value))
+			raw += value
+		sneak_text = "\nSneak Attack %dd6: %s" % [sneak_rolls.size(), " + ".join(sneak_rolls)]
 	var damage: int = target.modify_damage(raw, attack.damage_type)
 
 	var breakdown: String = "%dd%d: %s" % [dice, attack.die_size, " + ".join(rolls)]
 	if attack.damage_bonus != 0:
 		breakdown += "\n%+d modifier" % attack.damage_bonus
+	breakdown += sneak_text
 	if critical:
 		breakdown += "\nCritical hit: damage dice rolled twice"
 	if damage != raw:
@@ -88,4 +115,54 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 			"vulnerable, x2" if damage > raw else "immune", raw, damage]
 	entry.add("CRITICAL HIT" if critical else "hit").add("\nDamage ")
 	entry.add_value(damage, breakdown).add(" " + attack.damage_type)
-	state.damage(target, damage, critical)
+	if damage > 0 and target.has("uncanny_dodge") and target.reaction_available \
+			and not target.is_down():
+		state.queue_uncanny_dodge(target, unit, damage, critical)
+	else:
+		state.damage(target, damage, critical)
+	if critical and unit.has("remarkable_athlete") and state.current_unit() == unit:
+		unit.free_movement += unit.half_speed()
+	_cunning_strike(state, unit, target, strike)
+	_mastery(state, unit, target, attack, damage)
+
+
+static func _cunning_strike(state: BattleState, unit: Unit, target: Unit,
+		strike: Unit.CunningStrike) -> void:
+	if strike == Unit.CunningStrike.WITHDRAW:
+		unit.free_movement += unit.half_speed()
+		state.note("%s withdraws: free movement without opportunity attacks." % unit.display_name)
+	if strike != Unit.CunningStrike.TRIP or target.is_down():
+		return
+	var natural: int = state.d20_for(target)
+	var total: int = natural + target.dex_save
+	var failed: bool = total < unit.save_dc
+	state.note("Trip: %s Dexterity save " % target.display_name).add_value(total,
+		"d20: %d\n%+d Dex save" % [natural, target.dex_save]).add(
+		" vs DC %d: %s" % [unit.save_dc, "prone" if failed else "stays up"])
+	if failed:
+		target.prone = true
+
+
+static func _mastery(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
+		damage: int) -> void:
+	if target.is_down() or not unit.has("weapon_mastery"):
+		return
+	match attack.mastery:
+		"sap":
+			target.sapped_by = unit.id
+			state.note("Sap: %s has disadvantage on its next attack." % target.display_name)
+		"slow":
+			if damage > 0 and target.slowed_by == 0:
+				target.slowed_by = unit.id
+				if state.current_unit() == target:
+					target.movement_left = maxi(target.movement_left - Unit.SLOW_SQUARES, 0)
+				state.note("Slow: %s loses 10 ft of speed." % target.display_name)
+		"vex":
+			if damage > 0:
+				unit.vex_target = target.id
+				# Do konce příštího vlastního tahu.
+				unit.vex_turns = 2 if state.current_unit() == unit else 1
+				state.note("Vex: advantage on the next attack against %s." % target.display_name)
+		"push":
+			if state.push(unit, target, 2) > 0:
+				state.note("Push: %s is pushed away." % target.display_name)

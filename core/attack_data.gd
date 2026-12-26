@@ -9,6 +9,9 @@ extends Resource
 @export var damage_bonus: int
 @export var damage_type: String
 @export var ranged: bool
+@export var finesse: bool
+## Weapon Mastery: "sap", "slow", "vex", "push", nebo prázdné (postava ji neumí využít).
+@export var mastery: String
 ## Hodnoty jako v SRD, ve stopách. U útoku nablízko dosah, u střelby normal range.
 @export var normal_range_ft: int = 5
 ## 0 = útok nemá long range.

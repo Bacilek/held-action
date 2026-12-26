@@ -28,4 +28,5 @@ max_hp = 32
 ac = 12
 initiative_bonus = 2
 death_saves = true
+species = "Elf"
 attacks = Array[ExtResource("1_kddjl")]([SubResource("Resource_rnjys"), SubResource("Resource_i6bj4")])

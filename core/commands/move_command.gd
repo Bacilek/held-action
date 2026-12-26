@@ -32,7 +32,7 @@ func validate(state: BattleState) -> String:
 			return "An enemy is in the way."
 		total += cost
 		from = cell
-	if total > unit.movement_left:
+	if total > unit.movement_left + unit.free_movement:
 		return "Not enough movement."
 	var occupant: Unit = state.unit_at(from)
 	if occupant != null and occupant != unit:
@@ -49,11 +49,17 @@ func step(state: BattleState) -> bool:
 	var cell: Vector2i = path[_next]
 	if not _left_checked:
 		_left_checked = true
-		state.queue_opportunity_attacks(unit, cell)
+		# Pohyb zdarma se čerpá první a nevyvolá opportunity attack.
+		if unit.free_movement < state.enter_cost(unit, cell):
+			state.queue_opportunity_attacks(unit, cell)
 		if state.has_queued_reactions():
 			return false
 	var from: Vector2i = unit.cell
-	unit.movement_left -= state.enter_cost(unit, cell)
+	var cost: int = state.enter_cost(unit, cell)
+	var from_free: int = mini(unit.free_movement, cost)
+	unit.free_movement -= from_free
+	unit.movement_left -= cost - from_free
+	unit.moved = true
 	_left_cells.append(from)
 	unit.cell = cell
 	_left_checked = false

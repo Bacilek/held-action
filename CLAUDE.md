@@ -52,6 +52,8 @@ Poslední aktualizace: 2026-12-26.
 - Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. Autor ho zatím neodehrál.
 - `/code-review` milníku 5: všech 6 nálezů opraveno, 65 testů prochází. Potom `/code-review core game ui` celého kódu: 6 drobností, opraveno. 66 testů prochází.
 
+- Milník 6a (2026-12-26): class features level 5 (Fighter: Second Wind, Action Surge, Extra Attack, Champion crit 19, Defense; Rogue: Sneak Attack, Cunning Action, Steady Aim, Cunning Strike Trip/Withdraw, Uncanny Dodge), Weapon Mastery (Sap, Slow, Vex, Push; Fighter dostal Warhammer), species v datech (Halfling Luck, Dwarven Toughness). 84 testů prochází. Autor neodehrál. Zjednodušení v `docs/DEVIATIONS.md`.
+
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
 - Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.
@@ -80,13 +82,15 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
-- Staty hrdinů v `data/` jsou dočasné (level 5, spočítané ze zbraní a zbrojí v SRD, bez class features a species), dokud nebudou předpřipravené postavy.
+- Staty hrdinů v `data/` jsou dočasné, dokud nebudou předpřipravené postavy. Cleric a Wizard zatím nemají class features (přijdou se spelly).
 - Ready s jinými spouštěči a odpověďmi (pohyb, spell). Mapa je jen testovací místnost.
 - Způsob určení krytí a zjednodušení jsou v `docs/DEVIATIONS.md`, nápady na později (rozbitelný terén) v `docs/IDEAS.md`.
 
-**Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
+**Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milník 5 a pošle připomínky.
-2. Milník 6: čtyři classy a spelly (spelly přidávat po jednom, SPEC §4).
-3. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.
+1. Milník 6b: základ pro spelly (sloty 4/3/2, Magic action, saving throws, plošné efekty, concentration).
+2. Milník 6c: spelly po jednom v pořadí ze SPEC §4 (rozhodnutá první sada).
+3. Po spellech návrh reelu (`marketing/CLAUDE.md`).
+4. Autor odehraje milník 5 a 6a a pošle připomínky.
+5. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

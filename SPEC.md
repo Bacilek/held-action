@@ -47,7 +47,9 @@ Zdroj pravdy je SRD 5.2.1 v `docs/srd/`. Odchylky jsou jen ty z této sekce a za
 - Neimplementovat všechny spelly. [ODHAD] 4 až 6 na úroveň spellu a classu, vybrané podle toho, jak se hrají na mapě.
 - Kampaň začíná na levelu 1, aby hráč hned nedostal subclassy. Postup na level 2 a 3 je rychlý.
 - Postavy jsou předpřipravené (jméno, species, staty, vzhled dané hrou), bez tvorby postavy.
-- [OTEVŘENÉ] Které species budou mít předpřipravené postavy.
+- Species (rozhodnuto 2026-12-26): Human Fighter, Halfling Rogue, Dwarf Cleric, Elf Wizard.
+- První sada spellů pro level 5: Fire Bolt, Sacred Flame; Wizard Magic Missile, Shield, Misty Step, Fireball, Counterspell; Cleric Healing Word, Bless, Guiding Bolt, Spirit Guardians. Přidávají se po jednom.
+- Weapon Mastery se používá (rozhodnuto 2026-12-26).
 - [OTEVŘENÉ] Kontrolní spelly: přidávat po jednom a ověřit balanc.
 
 ## 5. Vertical slice (první milník)

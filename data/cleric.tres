@@ -13,7 +13,8 @@ damage_type = "Bludgeoning"
 [resource]
 script = ExtResource("2_kyyxg")
 display_name = "Cleric"
-max_hp = 38
+max_hp = 43
 ac = 18
 death_saves = true
+species = "Dwarf"
 attacks = Array[ExtResource("1_m63pb")]([SubResource("Resource_o6x8k")])

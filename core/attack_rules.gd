@@ -12,6 +12,8 @@ class Preview:
 	var mode: int
 	var hit_chance: float
 	var auto_crit: bool
+	## Zásah přidá Sneak Attack.
+	var sneak: bool
 	var cover: LineOfSight.Cover
 	## Co krytí dává, pro zobrazení.
 	var cover_source: String = "a wall"
@@ -43,6 +45,12 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	result.target_ac = target.ac + LineOfSight.AC_BONUS[result.cover]
 	result.auto_crit = target.is_down() and away <= 1
 
+	if attacker.aimed:
+		result.advantage_reasons.append("steady aim")
+	if attacker.vex_target == target.id:
+		result.advantage_reasons.append("vex")
+	if attacker.sapped_by != 0:
+		result.disadvantage_reasons.append("sapped")
 	if target.is_down():
 		result.advantage_reasons.append("target unconscious")
 	if target.prone:
@@ -63,6 +71,12 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	result.mode = int(not result.advantage_reasons.is_empty()) \
 		- int(not result.disadvantage_reasons.is_empty())
 	result.hit_chance = hit_chance(attack.to_hit, result.target_ac, result.mode)
+	if attacker.has("halfling_luck") and result.mode == 0:
+		# Přehozená jednička: 1/20 šance na druhý pokus.
+		result.hit_chance += result.hit_chance / 20.0
+	result.sneak = attacker.sneak_dice > 0 and not attacker.sneak_used \
+		and (attack.ranged or attack.finesse) \
+		and (result.mode > 0 or (result.mode == 0 and _ally_next_to(state, attacker, target)))
 	return result
 
 
@@ -82,6 +96,14 @@ static func hit_chance(to_hit: int, ac: int, mode: int) -> float:
 	if mode < 0:
 		return chance * chance
 	return chance
+
+
+static func _ally_next_to(state: BattleState, attacker: Unit, target: Unit) -> bool:
+	for other: Unit in state.units.values():
+		if other != attacker and other.team == attacker.team and not other.is_down() \
+				and distance(other.cell, target.cell) <= 1:
+			return true
+	return false
 
 
 ## Dostřel a line of sight na pole.

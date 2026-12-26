@@ -32,7 +32,7 @@ static func reachable(state: BattleState, unit: Unit) -> Dictionary:
 			var diagonal: int = 1 if direction.x != 0 and direction.y != 0 else 0
 			var score: int = best[current] + cost * COST_WEIGHT + diagonal
 			@warning_ignore("integer_division")
-			if score / COST_WEIGHT > unit.movement_left:
+			if score / COST_WEIGHT > unit.movement_left + unit.free_movement:
 				continue
 			if best.has(next) and best[next] <= score:
 				continue

@@ -57,6 +57,8 @@ func _ready() -> void:
 	_hud.ready_pressed.connect(_toggle_ready)
 	_hud.reaction_answered.connect(_answer)
 	_hud.reaction_mode_cycled.connect(_cycle_mode)
+	_hud.ability_pressed.connect(_use_ability)
+	_hud.strike_cycled.connect(_cycle_strike)
 	_hud.end_turn_pressed.connect(_end_turn)
 	add_child(_hud)
 	_state.apply(StartBattleCommand.new())
@@ -107,7 +109,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E:
 				_camera_pivot.rotation_degrees.y += 90.0
 			KEY_V:
-				_disengage()
+				if key.shift_pressed:
+					_use_ability("bonus_disengage")
+				else:
+					_disengage()
+			KEY_B:
+				_use_ability("second_wind")
+			KEY_X:
+				_use_ability("action_surge")
+			KEY_Z:
+				_use_ability("steady_aim")
 			KEY_C:
 				_toggle_ready()
 			KEY_Y:
@@ -117,7 +128,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				_cancel_area()
 			KEY_F:
-				_dash()
+				if key.shift_pressed:
+					_use_ability("bonus_dash")
+				else:
+					_dash()
 			KEY_G:
 				_dodge()
 			KEY_T:
@@ -128,6 +142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_select_attack(0)
 			KEY_2:
 				_select_attack(1)
+			KEY_3:
+				_select_attack(2)
 			KEY_SPACE:
 				_end_turn()
 
@@ -226,6 +242,27 @@ func _update_area_preview(centre: Vector2i) -> void:
 			Color(READY_COLOR, 0.6))
 
 
+func _use_ability(ability: String) -> void:
+	var id: int = _state.current_unit().id
+	match ability:
+		"second_wind":
+			_do(SecondWindCommand.new(id))
+		"action_surge":
+			_do(ActionSurgeCommand.new(id))
+		"steady_aim":
+			_do(SteadyAimCommand.new(id))
+		"bonus_dash":
+			_do(DashCommand.new(id, true))
+		"bonus_disengage":
+			_do(DisengageCommand.new(id, true))
+
+
+func _cycle_strike() -> void:
+	var unit: Unit = _state.current_unit()
+	var next: int = (unit.cunning_strike + 1) % Unit.CUNNING_STRIKE_NAMES.size()
+	_do(SetCunningStrikeCommand.new(unit.id, next as Unit.CunningStrike))
+
+
 ## Při dotazu na reakci najede kamera na spouštěč, pak se vrátí.
 func _focus_camera() -> void:
 	var reaction: Reaction = _state.pending_reaction()
@@ -250,6 +287,9 @@ func _prompt_text() -> String:
 		return ""
 	var reactor: Unit = _state.get_unit(reaction.reactor_id)
 	var target: Unit = _state.get_unit(reaction.target_id)
+	if reaction.type == Reaction.Type.UNCANNY_DODGE:
+		return "%s hits %s for %d damage.\nUse Uncanny Dodge to halve it?" % [
+			target.display_name, reactor.display_name, reaction.damage]
 	var attack: AttackData = reactor.attacks[reaction.attack_index]
 	var preview: AttackRules.Preview = AttackRules.preview(_state, reactor, target, attack)
 	return "%s: %s on %s with %s\n%d%% to hit. Use your reaction?" % [
@@ -303,6 +343,9 @@ func _refresh() -> void:
 	_clear_highlights()
 	for other: Unit in _state.units.values():
 		_update_unit(other)
+		# Odstrčení posune postavu bez animace pohybu.
+		if not _busy and other != _moving:
+			_unit_nodes[other.id].position = _to_world(other.cell)
 		if active and AttackCommand.new(unit.id, other.id, _attack_index).validate(_state).is_empty():
 			var preview: AttackRules.Preview = AttackRules.preview(
 				_state, unit, other, unit.attacks[_attack_index])
@@ -406,7 +449,7 @@ func _on_top(instance: MeshInstance3D) -> void:
 ## Tečky dostřelu zvolené střelné zbraně: zelená normal range, oranžová long range.
 func _show_range(unit: Unit) -> void:
 	var attack: AttackData = unit.attacks[_attack_index]
-	if not attack.ranged or not unit.action_available:
+	if not attack.ranged or not unit.can_attack():
 		return
 	for y: int in _state.grid.size.y:
 		for x: int in _state.grid.size.x:
@@ -431,6 +474,9 @@ func _tooltip_for(cell: Vector2i) -> String:
 	if target != null:
 		lines.append("%s   HP %d/%d   AC %d" % [
 			target.display_name, target.hp, target.max_hp, target.ac])
+		var states: PackedStringArray = _conditions(target)
+		if not states.is_empty():
+			lines.append(", ".join(states))
 		var unit: Unit = _state.current_unit()
 		if target.team != unit.team and _state.winner() < 0 and not unit.is_down():
 			lines.append(_attack_text(unit, target))
@@ -446,8 +492,14 @@ func _move_warnings(path: Array[Vector2i]) -> PackedStringArray:
 	var unit: Unit = _state.current_unit()
 	var warnings: PackedStringArray = []
 	var from: Vector2i = unit.cell
+	var free: int = unit.free_movement
 	for cell: Vector2i in path:
-		for threat: Unit in _state.opportunity_threats(unit, from, cell):
+		var cost: int = _state.enter_cost(unit, cell)
+		var threats: Array[Unit] = []
+		if free < cost:
+			threats = _state.opportunity_threats(unit, from, cell)
+		free = maxi(free - cost, 0)
+		for threat: Unit in threats:
 			if threat.reaction_modes[Reaction.Type.OPPORTUNITY] == Reaction.Mode.NEVER:
 				continue
 			var text: String = "Provokes opportunity attack: " + threat.display_name
@@ -487,9 +539,28 @@ func _attack_text(unit: Unit, target: Unit) -> String:
 		text += "\nAdvantage: " + ", ".join(preview.advantage_reasons)
 	if not preview.disadvantage_reasons.is_empty():
 		text += "\nDisadvantage: " + ", ".join(preview.disadvantage_reasons)
+	if preview.sneak:
+		text += "\nSneak Attack: +%dd6" % unit.sneak_dice
+	if unit.has("weapon_mastery") and not attack.mastery.is_empty():
+		text += "\nMastery: " + attack.mastery.capitalize()
 	if preview.auto_crit:
 		text += "\nAny hit is a critical hit"
 	return text
+
+
+func _conditions(unit: Unit) -> PackedStringArray:
+	var result: PackedStringArray = []
+	if not unit.species.is_empty():
+		result.append(unit.species)
+	if unit.prone:
+		result.append("Prone")
+	if unit.dodging:
+		result.append("Dodging")
+	if unit.sapped_by != 0:
+		result.append("Sapped")
+	if unit.slowed_by != 0:
+		result.append("Slowed")
+	return result
 
 
 func _to_world(cell: Vector2i) -> Vector3:

@@ -16,7 +16,7 @@ func step(state: BattleState) -> bool:
 	for unit: Unit in state.units.values():
 		# Stejné nestvůry mají společný hod.
 		if unit.initiative_group.is_empty():
-			unit.initiative = state.roll_d20() + unit.initiative_bonus
+			unit.initiative = _roll(state, unit) + unit.initiative_bonus
 		else:
 			if not group_rolls.has(unit.initiative_group):
 				group_rolls[unit.initiative_group] = state.roll_d20() + unit.initiative_bonus
@@ -34,6 +34,12 @@ func step(state: BattleState) -> bool:
 	state.turn_index = 0
 	state.current_unit().start_turn()
 	return true
+
+
+## Remarkable Athlete dává advantage na iniciativu.
+static func _roll(state: BattleState, unit: Unit) -> int:
+	var natural: int = state.d20_for(unit)
+	return maxi(natural, state.d20_for(unit)) if unit.has("remarkable_athlete") else natural
 
 
 static func _acts_before(a: Unit, b: Unit) -> bool:

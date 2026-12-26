@@ -3,6 +3,19 @@ extends Resource
 ## Data postavy nebo nestvůry (soubory v data/).
 
 @export var display_name: String
+@export var species: String
+## Názvy class features a species traits, které pravidla znají (viz Unit.has).
+@export var features: PackedStringArray
+@export var attacks_per_action: int = 1
+## Nejnižší hod na d20, který je critical hit.
+@export var crit_min: int = 20
+@export var sneak_dice: int
+@export var second_wind_uses: int
+@export var action_surge_uses: int
+## DC pro efekty postavy (Cunning Strike).
+@export var save_dc: int
+## Bonus k Dexterity saving throw.
+@export var dex_save: int
 @export var max_hp: int = 1
 @export var ac: int = 10
 ## V polích (ft / 5).

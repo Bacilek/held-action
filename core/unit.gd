@@ -2,6 +2,12 @@ class_name Unit
 extends RefCounted
 ## Postava na mřížce. Stav mění jen Commandy.
 
+enum CunningStrike { OFF, TRIP, WITHDRAW }
+
+const CUNNING_STRIKE_NAMES: Array[String] = ["Off", "Trip", "Withdraw"]
+## Slow ubírá 10 ft.
+const SLOW_SQUARES: int = 2
+
 var id: int
 var display_name: String
 var team: int
@@ -35,10 +41,35 @@ var disengaged: bool = false
 ## Index útoku drženého přes Ready, -1 = nic.
 var ready_attack: int = -1
 var ready_centre: Vector2i
+var species: String
+var features: PackedStringArray = []
+var attacks_per_action: int = 1
+## Útoky, které zbývají z rozehrané akce Attack.
+var attacks_left: int = 0
+var crit_min: int = 20
+var sneak_dice: int = 0
+var sneak_used: bool = false
+var second_wind_uses: int = 0
+var action_surge_uses: int = 0
+var dex_save: int = 0
+var save_dc: int = 10
+## Pohyb zdarma, který nevyvolá opportunity attack (Tactical Shift, Withdraw).
+var free_movement: int = 0
+var moved: bool = false
+## Steady Aim: advantage na další útok.
+var aimed: bool = false
+var cunning_strike: CunningStrike = CunningStrike.OFF
+## Weapon Mastery: id útočníka, který postavu zasáhl Sap / Slow, 0 = nikdo.
+var sapped_by: int = 0
+var slowed_by: int = 0
+## Vex: id cíle a kolik konců vlastního tahu ještě vydrží.
+var vex_target: int = 0
+var vex_turns: int = 0
 ## Reaction.Type -> Reaction.Mode
 var reaction_modes: Dictionary = {
 	Reaction.Type.OPPORTUNITY: Reaction.Mode.ASK,
 	Reaction.Type.READY: Reaction.Mode.ASK,
+	Reaction.Type.UNCANNY_DODGE: Reaction.Mode.ASK,
 }
 
 
@@ -54,7 +85,11 @@ func _init(unit_id: int, unit_name: String, unit_team: int, start: Vector2i,
 
 ## Na začátku vlastního tahu se obnoví pohyb i všechny akce.
 func start_turn() -> void:
-	movement_left = speed
+	movement_left = current_speed()
+	free_movement = 0
+	moved = false
+	aimed = false
+	attacks_left = 0
 	action_available = true
 	bonus_action_available = true
 	reaction_available = true
@@ -75,6 +110,32 @@ func apply_stats(stats: UnitStats) -> void:
 	vulnerabilities = stats.vulnerabilities
 	immunities = stats.immunities
 	attacks = stats.attacks
+	species = stats.species
+	features = stats.features
+	attacks_per_action = stats.attacks_per_action
+	crit_min = stats.crit_min
+	sneak_dice = stats.sneak_dice
+	second_wind_uses = stats.second_wind_uses
+	action_surge_uses = stats.action_surge_uses
+	dex_save = stats.dex_save
+	save_dc = stats.save_dc
+
+
+func has(feature: String) -> bool:
+	return feature in features
+
+
+func current_speed() -> int:
+	return maxi(speed - (SLOW_SQUARES if slowed_by != 0 else 0), 0)
+
+
+func half_speed() -> int:
+	@warning_ignore("integer_division")
+	return speed / 2
+
+
+func can_attack() -> bool:
+	return action_available or attacks_left > 0
 
 
 ## Index prvního útoku nablízko, nebo -1.
