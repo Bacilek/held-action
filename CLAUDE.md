@@ -46,7 +46,11 @@ Poslední aktualizace: 2026-12-26.
 - Commity jdou pod e-mailem z globálního git configu.
 - Grafika: stylizovaný temnější low-poly, nepřátelé podle dostupných assetů, jen zdarma. Placené assety se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
 
+**Rozpracováno**
+- Zkouška vlastních modelů v Blenderu (viz `docs/ART.md`). Čeká se na autorovo rozhodnutí: vlastní modely, nebo KayKit.
+
 **Prostředí**
+- Blender 5.3.1 (přenosný): `C:\Users\Doupo\Desktop\blender-5.3.1\blender-5.3.1-windows-x64\blender.exe`
 - Godot 4.7.2 (standard): `C:\Users\Doupo\Desktop\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64_console.exe`. Není v `PATH`, v příkazech níže nahraď `godot` touhle cestou. Autor má i 4.6.3 mono, tu pro projekt nepoužívej.
 - Na 4.8 se zatím nepřechází: GUT (nejnovější 9.7.1) je pro 4.7.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.

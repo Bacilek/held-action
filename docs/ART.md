@@ -33,7 +33,14 @@ Nepřátelé se vybírají ze SRD podle toho, pro koho existuje model ve stejné
 Lineup scénu udělat brzy, hned po milníku 1, aby se styl neřešil pozdě. Společný shader přijde s ní.
 
 ## Reference
-Autor dává screeny her, které se mu líbí, do `my_input/`. Z nich se upřesní paleta a světlo a výsledek se zapíše sem.
+Autorovi se líbí vzhled her XCOM, Tactical Breach Wizards a Day of the Shell. Screeny autor dodávat nebude. Konzistence napříč celou hrou je pro autora priorita.
+
+## Zkouška: vlastní modely skriptem (nerozhodnuto)
+Autor zvažuje, že by modely generoval Claude v Blenderu místo CC0 balíčků. To by změnilo `SPEC.md` §8 („3D modely negenerovat“), dokud autor nerozhodne, platí zbytek tohoto dokumentu.
+
+- Skript: `tools/blender/lineup_test.py`, výsledek: `docs/art/lineup_test.png`.
+- Ověřeno: statické figurky ze společných dílů a jedné palety, prostředí z bloků.
+- Neověřeno: rig, animace, export do Godotu, vzhled v enginu (render je z Cycles), nehumanoidní monstra.
 
 ## Zdroje
 - https://kaylousberg.itch.io/kaykit-adventurers
