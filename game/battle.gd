@@ -72,7 +72,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
-	var on_map: bool = not _hud.is_over_panel(mouse)
+	var on_map: bool = not _hud.is_over_ui(mouse)
 	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
 	_fade_walls(mouse, on_map, delta)
 	_update_aim(cell if not _choosing_area else Vector2i(-1, -1))
@@ -183,6 +183,7 @@ func _animate_move() -> void:
 func _answer(use_reaction: bool) -> void:
 	if _busy or not _state.apply(ResolveReactionCommand.new(use_reaction)).is_empty():
 		return
+	_hud.show_prompt("")
 	if _moving != null:
 		_animate_move()
 	else:
@@ -282,6 +283,8 @@ func _do(command: Command) -> void:
 
 
 func _select_attack(index: int) -> void:
+	if _busy:
+		return
 	if index < _state.current_unit().attacks.size():
 		_attack_index = index
 		_refresh()
@@ -363,7 +366,7 @@ func _update_aim(cell: Vector2i) -> void:
 	if _busy or target == null or target.team == unit.team or not _state.check_actor(unit.id).is_empty():
 		target = null
 	var key: Array = [] if target == null else [
-		unit.id, unit.cell, target.id, target.cell, _attack_index, _state.log.size()]
+		unit.id, unit.cell, unit.prone, target.id, target.cell, _attack_index, _state.log.size()]
 	if key == _aim_key:
 		return
 	_aim_key = key
@@ -409,9 +412,8 @@ func _show_range(unit: Unit) -> void:
 		for x: int in _state.grid.size.x:
 			var cell := Vector2i(x, y)
 			var away: int = AttackRules.distance(unit.cell, cell)
-			if away == 0 or away > attack.max_squares() \
-					or _state.grid.is_blocked(cell) \
-					or LineOfSight.check(_state.grid, unit.cell, cell).cover == LineOfSight.Cover.TOTAL:
+			if away == 0 or _state.grid.is_blocked(cell) \
+					or not AttackRules.reaches(_state.grid, unit.cell, cell, attack):
 				continue
 			_add_box(_highlights, _to_world(cell) + Vector3(0, 0.04, 0), Vector3(0.16, 0.02, 0.16),
 				NORMAL_COLOR if away <= attack.normal_squares() else DISADVANTAGE_COLOR)

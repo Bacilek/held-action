@@ -99,10 +99,12 @@ func check_actor(unit_id: int) -> String:
 	return ""
 
 
+## Nepřítel, který na postavu vidí a není Incapacitated.
 func has_active_enemy_within(unit: Unit, squares: int) -> bool:
 	for other: Unit in units.values():
 		if other.team != unit.team and not other.is_down() \
-				and AttackRules.distance(unit.cell, other.cell) <= squares:
+				and AttackRules.distance(unit.cell, other.cell) <= squares \
+				and LineOfSight.check(grid, other.cell, unit.cell).cover != LineOfSight.Cover.TOTAL:
 			return true
 	return false
 

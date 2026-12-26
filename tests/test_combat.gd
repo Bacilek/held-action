@@ -229,3 +229,11 @@ func test_creature_in_the_way_gives_half_cover() -> void:
 	assert_eq(_preview(1).target_ac, _enemy.ac + 2)
 	other.hp = 0
 	assert_eq(_preview(1).cover, LineOfSight.Cover.NONE, "ležící nekryje")
+
+
+func test_enemy_behind_walls_does_not_hinder_ranged() -> void:
+	_enemy.cell = Vector2i(2, 2)
+	assert_true(_state.has_active_enemy_within(_hero, 1))
+	_state.grid.add_wall(Vector2i(2, 1))
+	_state.grid.add_wall(Vector2i(1, 2))
+	assert_false(_state.has_active_enemy_within(_hero, 1))

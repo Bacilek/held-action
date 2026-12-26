@@ -49,7 +49,7 @@ Poslední aktualizace: 2026-12-26.
 - Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 
 - Milník 4: line of sight a krytí (`core/line_of_sight.gd`), čára míření, postupné zprůhlednění zdí, barevné tečky dostřelu (zelená normal, oranžová long range), Javelin pro Fightera (aby šel long range na malé mapě vidět; munice se nepočítá). Autor ho zkouší.
 - Milník 5: opportunity attack, Disengage, Ready (útok, hlídaná oblast 3×3, fialová pole), režim reakcí ask/auto/never (nepřátelé default auto), dotaz s najetím kamery, varování v tooltipu před pohybem. Nízké překážky `o` na testovací mapě, dostřel = ft / 10. Autor ho zatím neodehrál.
-- `/code-review` milníku 5: všech 6 nálezů opraveno, 65 testů prochází. Milníky 1–4 review neprošly.
+- `/code-review` milníku 5: všech 6 nálezů opraveno, 65 testů prochází. Potom `/code-review core game ui` celého kódu: 6 drobností, opraveno. 66 testů prochází.
 
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.

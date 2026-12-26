@@ -23,6 +23,8 @@ var _log_panel := PanelContainer.new()
 var _log := RichTextLabel.new()
 var _logged: int = 0
 var _attacks := HBoxContainer.new()
+var _buttons := HBoxContainer.new()
+var _mode_row := HBoxContainer.new()
 var _dash := Button.new()
 var _dodge := Button.new()
 var _stand_up := Button.new()
@@ -61,9 +63,8 @@ func _ready() -> void:
 	var help := Label.new()
 	help.text = HELP
 	bottom.add_child(help)
-	var buttons := HBoxContainer.new()
-	bottom.add_child(buttons)
-	buttons.add_child(_attacks)
+	bottom.add_child(_buttons)
+	_buttons.add_child(_attacks)
 	_setup(_dash, "Dash (F)", dash_pressed)
 	_setup(_dodge, "Dodge (G)", dodge_pressed)
 	_setup(_disengage, "Disengage (V)", disengage_pressed)
@@ -72,16 +73,15 @@ func _ready() -> void:
 	_setup(_end_turn, "End turn (Space)", end_turn_pressed)
 	_setup(_restart, "New battle (R)", restart_pressed)
 	for button: Button in [_dash, _dodge, _disengage, _ready_action, _stand_up, _end_turn, _restart]:
-		buttons.add_child(button)
-	var modes := HBoxContainer.new()
-	bottom.add_child(modes)
+		_buttons.add_child(button)
+	bottom.add_child(_mode_row)
 	var modes_title := Label.new()
 	modes_title.text = "Reactions:"
-	modes.add_child(modes_title)
+	_mode_row.add_child(modes_title)
 	for type: int in _modes.size():
 		_modes[type].focus_mode = Control.FOCUS_NONE
 		_modes[type].pressed.connect(reaction_mode_cycled.emit.bind(type))
-		modes.add_child(_modes[type])
+		_mode_row.add_child(_modes[type])
 
 	_prompt.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -196,8 +196,12 @@ func show_state(state: BattleState, attack_index: int) -> void:
 	_order.text = "\n".join(lines)
 
 
-func is_over_panel(at: Vector2) -> bool:
-	return _log_panel.get_global_rect().has_point(at)
+## Je kurzor nad HUD? Pak se pod ním neukazuje nic z mapy.
+func is_over_ui(at: Vector2) -> bool:
+	for control: Control in [_log_panel, _buttons, _mode_row, _prompt]:
+		if control.visible and control.get_global_rect().has_point(at):
+			return true
+	return false
 
 
 ## Hodnoty s rozpisem jsou barevné a podtržené, rozpis se ukáže po najetí.
