@@ -40,7 +40,9 @@ Autor zvažuje, že by modely generoval Claude v Blenderu místo CC0 balíčků.
 
 - Skript: `tools/blender/lineup_test.py`, výsledek: `docs/art/lineup_test.png`.
 - Ověřeno: statické figurky ze společných dílů a jedné palety, prostředí z bloků.
-- Neověřeno: rig, animace, export do Godotu, vzhled v enginu (render je z Cycles), nehumanoidní monstra.
+- Ověřeno 2026-12-26: rig, akce idle/walk/attack/death, export do `.glb` a přehrání v Godotu 4.7.2 (`tools/blender/animate_test.py`, `tools/godot_preview/`). Čeká na autorovo hodnocení pohybu.
+- Neověřeno: nehumanoidní monstra, kouzlení, zásah, ostatní classy.
+- Jak na to: díly mají značku kosti (`parts.bone()`), váhy jsou tuhé (jeden díl = jedna kost), pózy se zadávají v osách modelu.
 
 ## Zdroje
 - https://kaylousberg.itch.io/kaykit-adventurers

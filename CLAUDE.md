@@ -47,7 +47,7 @@ Poslední aktualizace: 2026-12-26.
 - Grafika: stylizovaný temnější low-poly, nepřátelé podle dostupných assetů, jen zdarma. Placené assety se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
 
 **Rozpracováno**
-- Zkouška vlastních modelů v Blenderu (viz `docs/ART.md`). Čeká se na autorovo rozhodnutí: vlastní modely, nebo KayKit.
+- Zkouška vlastních modelů v Blenderu (viz `docs/ART.md`). Fighter je rozhýbaný a běží v `tools/godot_preview/` (samostatný zkušební projekt, ne hra). Čeká se na autorovo rozhodnutí: vlastní modely, nebo KayKit.
 
 **Prostředí**
 - Blender 5.3.1 (přenosný): `C:\Users\Doupo\Desktop\blender-5.3.1\blender-5.3.1-windows-x64\blender.exe`
