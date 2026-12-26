@@ -42,7 +42,7 @@ Poslední aktualizace: 2026-12-26.
 
 **Hotovo**
 - Založené repo a dokumentace (`README.md`, `docs/ART.md`, `ASSETS.md`). SRD 5.2.1 jako text v `docs/srd/` (rozcestník v `README.md`). 
-- Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`. 15 testů prochází. `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji zatím neodehrál.
+- Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`. 15 testů prochází. `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
 
 **Rozhodnuto**
 - `my_input/` je jen lokální (v `.gitignore`), píše do ní jen autor.
@@ -59,12 +59,13 @@ Poslední aktualizace: 2026-12-26.
 - Godot MCP se zatím nepoužívá, stačí příkazová řádka.
 
 **Chybí**
+- Popisek nebo nápověda k polím (těžký terén), zatím nenaplánováno.
 - `docs/DEVIATIONS.md` vznikne s první odchylkou.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milník 1 a pošle připomínky.
+1. Milník 1 je odehraný a přijatý.
 2. Milník 2: iniciativa a ekonomika tahu (`RefreshMovementCommand` pak nahradit začátkem tahu).
 3. Po milníku 1 nebo 2: lineup scéna s modely (`docs/ART.md`).
 
