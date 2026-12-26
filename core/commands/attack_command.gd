@@ -1,6 +1,6 @@
 class_name AttackCommand
 extends Command
-## Action Attack: jeden útok na jeden cíl. Line of sight a cover přijdou v milníku 4.
+## Action Attack: jeden útok na jeden cíl.
 
 var unit_id: int
 var target_id: int
@@ -25,8 +25,11 @@ func validate(state: BattleState) -> String:
 		return "Invalid target."
 	if attack_index < 0 or attack_index >= unit.attacks.size():
 		return "Unknown attack."
-	if not AttackRules.preview(state, unit, target, unit.attacks[attack_index]).in_range:
+	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, unit.attacks[attack_index])
+	if not preview.in_range:
 		return "Target out of range."
+	if preview.cover == LineOfSight.Cover.TOTAL:
+		return "Target has total cover."
 	return ""
 
 
@@ -51,7 +54,10 @@ func step(state: BattleState) -> bool:
 	var entry: LogEntry = state.note("%s attacks %s (%s)\nAttack " % [
 		unit.display_name, target.display_name, attack.display_name])
 	entry.add_value(natural + attack.to_hit, "%s\n%+d attack bonus" % [roll_text, attack.to_hit])
-	entry.add(" vs AC %d: " % preview.target_ac)
+	var cover_text: String = ""
+	if preview.cover != LineOfSight.Cover.NONE:
+		cover_text = " (%s)" % LineOfSight.NAMES[preview.cover]
+	entry.add(" vs AC %d%s: " % [preview.target_ac, cover_text])
 	if not AttackRules.is_hit(natural, attack.to_hit, preview.target_ac):
 		entry.add("miss")
 		return true

@@ -11,6 +11,16 @@ die_size = 8
 damage_bonus = 4
 damage_type = "Slashing"
 
+[sub_resource type="Resource" id="Resource_javelin"]
+script = ExtResource("1_08dje")
+display_name = "Javelin"
+to_hit = 7
+damage_bonus = 4
+damage_type = "Piercing"
+ranged = true
+normal_range = 6
+long_range = 24
+
 [resource]
 script = ExtResource("2_pxr1x")
 display_name = "Fighter"
@@ -18,4 +28,4 @@ max_hp = 44
 ac = 18
 initiative_bonus = 1
 death_saves = true
-attacks = Array[ExtResource("1_08dje")]([SubResource("Resource_8ilbq")])
+attacks = Array[ExtResource("1_08dje")]([SubResource("Resource_8ilbq"), SubResource("Resource_javelin")])

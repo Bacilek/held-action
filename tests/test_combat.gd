@@ -197,3 +197,35 @@ func test_attack_log_shows_totals_with_breakdown() -> void:
 	assert_string_contains(values[0][1], "+100 attack bonus")
 	assert_string_contains(values[1][1], "d1: 1")
 	assert_eq(int(values[1][0]), 100 - _enemy.hp)
+
+
+func test_wall_gives_total_cover_and_blocks_attack() -> void:
+	_enemy.cell = Vector2i(5, 1)
+	for y: int in 5:
+		_state.grid.add_wall(Vector2i(3, y))
+	assert_eq(_preview(1).cover, LineOfSight.Cover.TOTAL)
+	assert_almost_eq(_preview(1).blocked_at.x, 2.5, 0.001)
+	assert_ne(_state.apply(AttackCommand.new(1, 2, 1)), "")
+	assert_true(_hero.action_available)
+
+
+func test_open_line_has_no_cover() -> void:
+	_enemy.cell = Vector2i(5, 3)
+	assert_eq(_preview(1).cover, LineOfSight.Cover.NONE)
+
+
+func test_wall_corner_gives_partial_cover() -> void:
+	_enemy.cell = Vector2i(5, 2)
+	_state.grid.add_wall(Vector2i(4, 2))
+	var cover: LineOfSight.Cover = _preview(1).cover
+	assert_between(cover, LineOfSight.Cover.HALF, LineOfSight.Cover.THREE_QUARTERS)
+	assert_eq(_preview(1).target_ac, _enemy.ac + LineOfSight.AC_BONUS[cover])
+
+
+func test_creature_in_the_way_gives_half_cover() -> void:
+	_enemy.cell = Vector2i(5, 1)
+	var other: Unit = _add(3, 0, Vector2i(3, 1), 10)
+	assert_eq(_preview(1).cover, LineOfSight.Cover.HALF)
+	assert_eq(_preview(1).target_ac, _enemy.ac + 2)
+	other.hp = 0
+	assert_eq(_preview(1).cover, LineOfSight.Cover.NONE, "ležící nekryje")

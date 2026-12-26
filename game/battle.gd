@@ -3,6 +3,10 @@ extends Node3D
 ## `-- --capture <soubor.png>` uloží snímek a skončí.
 
 const STEP_SECONDS: float = 0.12
+const FADE_PER_SECOND: float = 5.0
+const NORMAL_COLOR := Color("#8fd47a")
+const DISADVANTAGE_COLOR := Color("#f0922e")
+const BLOCKED_COLOR := Color("#e0413f")
 const TEAM_COLORS: Array[Color] = [Color("#3d7bc4"), Color("#b4383a")]
 
 var _state: BattleState
@@ -14,6 +18,8 @@ var _attack_index: int = 0
 ## Zdi, které jdou zprůhlednit: [MeshInstance3D, AABB].
 var _walls: Array[Array] = []
 var _cursor: MeshInstance3D
+var _aim: Node3D
+var _aim_key: Array = []
 
 var _camera_pivot: Node3D
 var _camera: Camera3D
@@ -43,16 +49,19 @@ func _ready() -> void:
 	add_child(_hud)
 	_state.apply(StartBattleCommand.new())
 	_cursor = _add_box(self, Vector3.ZERO, Vector3(0.96, 0.03, 0.96), Color(1, 1, 1, 0.25))
+	_aim = Node3D.new()
+	add_child(_aim)
 	_refresh()
 	if capturing:
 		_capture(args[1])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var mouse: Vector2 = get_viewport().get_mouse_position()
 	var on_map: bool = not _hud.is_over_panel(mouse)
 	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
-	_fade_walls(mouse, on_map)
+	_fade_walls(mouse, on_map, delta)
+	_update_aim(cell)
 	_cursor.visible = _state.grid.is_inside(cell) and not _state.grid.is_wall(cell)
 	_cursor.position = _to_world(cell) + Vector3(0, 0.03, 0)
 	_hud.show_tooltip(_tooltip_for(cell) if on_map else "", mouse)
@@ -165,13 +174,18 @@ func _refresh() -> void:
 	for other: Unit in _state.units.values():
 		_update_unit(other)
 		if active and AttackCommand.new(unit.id, other.id, _attack_index).validate(_state).is_empty():
+			var preview: AttackRules.Preview = AttackRules.preview(
+				_state, unit, other, unit.attacks[_attack_index])
 			_add_box(_highlights, _to_world(other.cell) + Vector3(0, 0.02, 0),
-				Vector3(0.95, 0.02, 0.95), Color("#e0524f", 0.8))
+				Vector3(0.95, 0.02, 0.95),
+				Color(DISADVANTAGE_COLOR if preview.mode < 0 else BLOCKED_COLOR, 0.8))
 	for cell: Vector2i in _paths:
 		_add_box(_highlights, _to_world(cell) + Vector3(0, 0.01, 0), Vector3(0.82, 0.02, 0.82),
 			Color(TEAM_COLORS[unit.team], 0.5))
 	_add_box(_highlights, _to_world(unit.cell) + Vector3(0, 0.01, 0), Vector3(0.95, 0.02, 0.95),
 		Color("#e8c15a"))
+	if active:
+		_show_range(unit)
 	_hud.show_state(_state, _attack_index)
 
 
@@ -193,16 +207,79 @@ func _hovered_cell(screen: Vector2) -> Vector2i:
 	return _cell_under(screen)
 
 
-## Zprůhlední zdi, přes které myš míří.
-func _fade_walls(screen: Vector2, on_map: bool) -> void:
+## Zdi, přes které myš míří, postupně zprůhlední.
+func _fade_walls(screen: Vector2, on_map: bool, delta: float) -> void:
 	var from: Vector3 = _camera.project_ray_origin(screen)
 	var direction: Vector3 = _camera.project_ray_normal(screen)
 	for wall: Array in _walls:
 		var faded: bool = on_map and (wall[1] as AABB).intersects_ray(from, direction) != null
 		var material := (wall[0] as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
-		material.albedo_color.a = 0.22 if faded else 1.0
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if faded \
+		var alpha: float = move_toward(material.albedo_color.a, 0.22 if faded else 1.0,
+			FADE_PER_SECOND * delta)
+		material.albedo_color.a = alpha
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if alpha < 1.0 \
 			else BaseMaterial3D.TRANSPARENCY_DISABLED
+
+
+## Čára míření na nepřítele pod kurzorem: kudy střela letí, případně o co se rozbije.
+func _update_aim(cell: Vector2i) -> void:
+	var unit: Unit = _state.current_unit()
+	var target: Unit = _state.unit_at(cell)
+	if _busy or target == null or target.team == unit.team or not _state.check_actor(unit.id).is_empty():
+		target = null
+	var key: Array = [] if target == null else [
+		unit.id, unit.cell, target.id, target.cell, _attack_index, _state.log.size()]
+	if key == _aim_key:
+		return
+	_aim_key = key
+	for child: Node in _aim.get_children():
+		child.queue_free()
+	if target == null:
+		return
+
+	var preview: AttackRules.Preview = AttackRules.preview(
+		_state, unit, target, unit.attacks[_attack_index])
+	var blocked: bool = preview.cover == LineOfSight.Cover.TOTAL
+	var color: Color = DISADVANTAGE_COLOR if preview.mode < 0 else NORMAL_COLOR
+	if blocked or not preview.in_range:
+		color = BLOCKED_COLOR
+	var from: Vector3 = _grid_to_world(preview.origin) + Vector3(0, 0.75, 0)
+	var to: Vector3 = _grid_to_world(preview.blocked_at if blocked else Vector2(target.cell)) \
+		+ Vector3(0, 0.75, 0)
+	var line: MeshInstance3D = _add_box(_aim, (from + to) / 2.0,
+		Vector3(0.06, 0.06, from.distance_to(to)), color)
+	line.rotation.y = atan2(to.x - from.x, to.z - from.z)
+	_on_top(line)
+	if blocked:
+		# Křížek v místě nárazu.
+		for angle: float in [PI / 4.0, -PI / 4.0]:
+			var stroke: MeshInstance3D = _add_box(_aim, to, Vector3(0.08, 0.5, 0.08), color)
+			stroke.basis = Basis(_camera.global_basis.z, angle)
+			_on_top(stroke)
+
+
+## Kreslí se i přes zdi a figurky.
+func _on_top(instance: MeshInstance3D) -> void:
+	var material := instance.mesh.surface_get_material(0) as StandardMaterial3D
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.no_depth_test = true
+
+
+## Tečky dostřelu zvolené střelné zbraně: zelená normal range, oranžová long range.
+func _show_range(unit: Unit) -> void:
+	var attack: AttackData = unit.attacks[_attack_index]
+	if not attack.ranged or not unit.action_available:
+		return
+	for y: int in _state.grid.size.y:
+		for x: int in _state.grid.size.x:
+			var cell := Vector2i(x, y)
+			var away: int = AttackRules.distance(unit.cell, cell)
+			if away == 0 or away > maxi(attack.normal_range, attack.long_range) \
+					or _state.grid.is_wall(cell) \
+					or LineOfSight.check(_state.grid, unit.cell, cell).cover == LineOfSight.Cover.TOTAL:
+				continue
+			_add_box(_highlights, _to_world(cell) + Vector3(0, 0.04, 0), Vector3(0.16, 0.02, 0.16),
+				NORMAL_COLOR if away <= attack.normal_range else DISADVANTAGE_COLOR)
 
 
 func _tooltip_for(cell: Vector2i) -> String:
@@ -224,12 +301,18 @@ func _tooltip_for(cell: Vector2i) -> String:
 func _attack_text(unit: Unit, target: Unit) -> String:
 	var attack: AttackData = unit.attacks[_attack_index]
 	var preview: AttackRules.Preview = AttackRules.preview(_state, unit, target, attack)
+	if preview.cover == LineOfSight.Cover.TOTAL:
+		return "%s: total cover, can't be targeted" % attack.display_name
 	if not preview.in_range:
 		return "%s: out of range" % attack.display_name
 	var text: String = "%s: %d%% to hit (d20%+d vs AC %d)\nDamage %dd%d%+d %s" % [
 		attack.display_name, roundi(preview.hit_chance * 100.0), attack.to_hit,
 		preview.target_ac, attack.dice_count, attack.die_size, attack.damage_bonus,
 		attack.damage_type]
+	if preview.cover != LineOfSight.Cover.NONE:
+		text = "%s from %s: +%d AC\n%s" % [LineOfSight.NAMES[preview.cover].capitalize(),
+			"a creature" if preview.cover_from_creature else "a wall",
+			LineOfSight.AC_BONUS[preview.cover], text]
 	if attack.damage_type in target.vulnerabilities:
 		text += " (vulnerable, x2)"
 	if attack.damage_type in target.immunities:
@@ -244,8 +327,12 @@ func _attack_text(unit: Unit, target: Unit) -> String:
 
 
 func _to_world(cell: Vector2i) -> Vector3:
+	return _grid_to_world(Vector2(cell))
+
+
+func _grid_to_world(at: Vector2) -> Vector3:
 	var half: Vector2 = Vector2(_state.grid.size - Vector2i.ONE) / 2.0
-	return Vector3(cell.x - half.x, 0.0, cell.y - half.y)
+	return Vector3(at.x - half.x, 0.0, at.y - half.y)
 
 
 func _cell_under(screen: Vector2, height: float = 0.0) -> Vector2i:

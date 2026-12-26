@@ -46,7 +46,8 @@ Poslední aktualizace: 2026-12-26.
 - Milník 1: projekt, mřížka, pohyb, GUT 9.7.1 v `addons/`.  `core/` pravidla, `game/battle.tscn` hratelná scéna s dočasnými figurkami, mapa natvrdo v `game/test_map.gd` (do `data/` přijde později). Autor ji odehrál (2026-12-26): pohyb funguje. Nepoznal, že hnědožlutá plocha je těžký terén.
 - Milník 2: iniciativa (seedovaná, skeletoni hází společně), tahy a kola, action/bonus action/reaction, Dash, HUD v `ui/hud.gd`, tooltip terénu po najetí. Autor ho vyzkoušel (2026-12-26). Nepřátele zatím ovládá hráč (AI je milník 7).
 - Milník 3: útoky, HP, death saves, smrt, Dodge, Prone a vstávání, výhra a prohra, log, náhled zásahu v tooltipu. Data postav a nestvůr v `data/*.tres` (`UnitStats`, `AttackData`). Autor ho zkouší.
-- Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 44 testů prochází.
+- Po připomínkách: zdi pod myší zprůhlední a klik jde skrz, otáčení tažením kolečka, kurzor pole, panel Combat log vpravo se součty a rozpisem po najetí (`core/log_entry.gd`). 
+- Milník 4: line of sight a krytí (`core/line_of_sight.gd`), čára míření, postupné zprůhlednění zdí, barevné tečky dostřelu (zelená normal, oranžová long range), Javelin pro Fightera (aby šel long range na malé mapě vidět; munice se nepočítá). 48 testů prochází. Autor ho zatím neodehrál.
 
 **Rozhodnuto**
 - Hra je celá anglicky.
@@ -69,12 +70,13 @@ Poslední aktualizace: 2026-12-26.
 **Chybí**
 - Disengage (přijde s reakcemi).
 - Staty hrdinů v `data/` jsou dočasné (level 5, spočítané ze zbraní a zbrojí v SRD, bez class features a species), dokud nebudou předpřipravené postavy.
-- Line of sight: střílí se i přes zdi (milník 4). Další zjednodušení v `docs/DEVIATIONS.md`.
+- Na mapě nejsou nízké překážky (half/three-quarters vzniká jen z rohů zdí a postav).
+- Způsob určení krytí a zjednodušení jsou v `docs/DEVIATIONS.md`, nápady na později (rozbitelný terén) v `docs/IDEAS.md`.
 
 **Otevřené body** (SPEC): název hry, species předpřipravených postav, kontrolní spelly, počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milník 3 (první celý souboj) a pošle připomínky.
-2. Po milníku 3 pustit `/code-review` (SPEC §11).
-3. Milník 4: line of sight a cover, cover v tooltipu.
+1. Autor odehraje milník 4 a pošle připomínky.
+2. Pustit `/code-review` (SPEC §11).
+3. Milník 5: reakce a Ready (opportunity attack, Disengage).
 4. Lineup scéna s modely (`docs/ART.md`) po hratelném základu.

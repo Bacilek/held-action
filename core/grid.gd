@@ -27,6 +27,10 @@ func is_wall(cell: Vector2i) -> bool:
 	return _walls.has(cell)
 
 
+func walls() -> Array:
+	return _walls.keys()
+
+
 func is_difficult(cell: Vector2i) -> bool:
 	return _difficult.has(cell)
 

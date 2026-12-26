@@ -12,6 +12,13 @@ class Preview:
 	var mode: int
 	var hit_chance: float
 	var auto_crit: bool
+	var cover: LineOfSight.Cover
+	## Krytí dává postava v cestě, ne zeď.
+	var cover_from_creature: bool
+	## Bod, odkud útok vychází, v souřadnicích polí.
+	var origin: Vector2
+	## Při total cover místo nárazu do zdi.
+	var blocked_at: Vector2
 
 
 static func distance(a: Vector2i, b: Vector2i) -> int:
@@ -22,7 +29,14 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	var result := Preview.new()
 	var away: int = distance(attacker.cell, target.cell)
 	result.in_range = away <= maxi(attack.normal_range, attack.long_range)
-	result.target_ac = target.ac
+	var sight: LineOfSight.Result = LineOfSight.check(state.grid, attacker.cell, target.cell)
+	result.cover = sight.cover
+	result.origin = sight.origin
+	result.blocked_at = sight.hit
+	if result.cover < LineOfSight.Cover.HALF and _creature_between(state, attacker, target):
+		result.cover = LineOfSight.Cover.HALF
+		result.cover_from_creature = true
+	result.target_ac = target.ac + LineOfSight.AC_BONUS[result.cover]
 	result.auto_crit = target.is_down() and away <= 1
 
 	if target.is_down():
@@ -44,7 +58,7 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 
 	result.mode = int(not result.advantage_reasons.is_empty()) \
 		- int(not result.disadvantage_reasons.is_empty())
-	result.hit_chance = hit_chance(attack.to_hit, target.ac, result.mode)
+	result.hit_chance = hit_chance(attack.to_hit, result.target_ac, result.mode)
 	return result
 
 
@@ -64,3 +78,13 @@ static func hit_chance(to_hit: int, ac: int, mode: int) -> float:
 	if mode < 0:
 		return chance * chance
 	return chance
+
+
+static func _creature_between(state: BattleState, attacker: Unit, target: Unit) -> bool:
+	for other: Unit in state.units.values():
+		if other == attacker or other == target or other.dead or other.is_down():
+			continue
+		if Geometry2D.segment_intersects_circle(Vector2(attacker.cell), Vector2(target.cell),
+				Vector2(other.cell), 0.4) >= 0.0:
+			return true
+	return false
