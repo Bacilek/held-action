@@ -78,7 +78,7 @@ Poslední aktualizace: 2026-12-26.
 - Reel 05 (návrh, 15 s): `marketing/reel_05/`, vlastní modely vs. KayKit („A or B?“), čeká na posouzení. Reel 04 autor odmítl (chybělo vysvětlení a dynamika).
 - Vyklánění zpoza rohu (`LineOfSight.lean_cells`), 120 testů. Autor neodehrál.
 
-- Autor: KayKit vypadá mnohem lépe, podmínkou je jednotný styl i pro další tvory a terén. Zkouška skládání vyšla (`docs/art/kitbash_test.png`), čeká se na autorovo potvrzení, pak modely do hry.
+- KayKit schválen a zapojen do hry (2026-12-27): animované postavy, dungeon dlaždice. Další druhy tvorů (slime, wolf, ogre) budou, plán v `docs/ART.md`. Autor neodehrál.
 
 **Rozhodnuto**
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).

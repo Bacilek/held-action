@@ -47,6 +47,8 @@ func step(state: BattleState) -> bool:
 ## Hod na zásah a poškození. Používá ho Attack i reakce.
 static func resolve(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
 		label: String = "") -> bool:
+	state.events.append({"actor": unit.id, "target": target.id, "kind": "attack",
+		"ranged": attack.ranged})
 	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 
 	# Jednorázové efekty se spotřebují hodem.

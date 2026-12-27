@@ -9,5 +9,9 @@ Zatím žádné herní assety. Pravidla jsou v `docs/ART.md`.
 | GSAP 3.15.0 (načítá se z CDN při renderu) | GreenSock, https://gsap.com | GSAP Standard License | animace v reelu |
 | „Chiptune Heist Music“ | Bertsz, https://freesound.org/people/Bertsz/sounds/545454 | CC0 | hudba v reelu 02 (v repu není) |
 
-## Zkoušené, zatím ne v repu ani ve hře
-- KayKit Dungeon Remastered 1.0, Halloween Bits 1.0, Character Pack: Adventurers 1.0 a Skeletons 1.0, Kay Lousberg, CC0 (licence v souborech). https://github.com/KayKit-Game-Assets
+## Ve hře (`assets/kaykit/`)
+- KayKit Character Pack: Adventurers 1.0 a Skeletons 1.0, Dungeon Remastered 1.0, Kay Lousberg, CC0 (licence vedle souborů). https://github.com/KayKit-Game-Assets
+- `wight.glb` a `dwarf_cleric.glb` jsou naše úpravy těchto modelů (`tools/blender/kitbash.py`).
+
+## Zkoušené
+- KayKit Halloween Bits 1.0 (CC0), zatím nepoužito.

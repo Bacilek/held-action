@@ -22,6 +22,11 @@ Konzistence napříč celou hrou je pro autora priorita.
 2. Screenshot autorovi. Model platí až po jeho schválení.
 
 ## Současný stav
+- **Ve hře jsou modely KayKit** (autor schválil 2026-12-27), `assets/kaykit/`, zobrazení `game/unit_view.gd` a `game/map_view.gd`. Nová postava = řádek v `UnitView.LOOKS`; Wight a Cleric vznikají přes `tools/blender/kitbash.py`.
+- Autor počítá s tím, že budou i jiné druhy tvorů (slime, wolf, ogre…). Plán:
+  - ogre a jiní velcí humanoidi: kitbash a zvětšení. Velikost Large (2×2 pole) zatím neumí `core/`.
+  - slime a podobní: vlastní model, animace jen deformací (natahování, splácnutí).
+  - wolf a jiná zvířata: zkusit CC0 modely od Quaternius (mají vlastní kostru a animace), jejich styl nejdřív porovnat vedle KayKit. Zatím neověřeno.
 - Zkouška skládání nových postav z KayKit (2026-12-27): `tools/blender/kitbash.py` (Wight, Goblin, trpasličí Cleric), scéna `tools/godot_preview/kit.gd`, obrázek `docs/art/kitbash_test.png`. Funguje: textury jsou mřížka přechodů (přebarvení podle odstínu), doplňky se věší na kosti, animace zůstávají.
   - Humanoidi a nemrtví: z dílů KayKit. Terén: KayKit Dungeon Remastered a Halloween Bits (CC0), materiály ztlumit (`albedo_color`).
   - Nehumanoidní monstra (vlk, pavouk, drak, sliz) v packách ani v kostře nejsou: vlastní model i animace, nebo je nevybírat.

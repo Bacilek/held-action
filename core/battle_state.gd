@@ -9,6 +9,9 @@ var turn_order: Array[int] = []
 var turn_index: int = 0
 var round_number: int = 0
 ## Průběh boje pro hráče, anglicky.
+## Co se právě stalo, pro animace: {actor, target, kind: "attack"/"cast", ranged, cell}.
+## Zobrazení si je vybírá a maže, pravidla je nečtou.
+var events: Array[Dictionary] = []
 var log: Array[LogEntry] = []
 ## Jediný zdroj náhody v boji.
 var _rng := RandomNumberGenerator.new()

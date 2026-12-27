@@ -2,7 +2,7 @@ extends Node3D
 ## Zobrazuje BattleState a posílá do něj příkazy. Pravidla jsou v core/.
 ## `-- --capture <soubor.png>` uloží snímek a skončí.
 
-const STEP_SECONDS: float = 0.12
+const STEP_SECONDS: float = 0.22
 ## Pauza před každým krokem AI, ať jde sledovat, co dělá.
 const AI_DELAY: float = 0.6
 const FADE_PER_SECOND: float = 5.0
@@ -10,7 +10,7 @@ const NORMAL_COLOR := Color("#8fd47a")
 const DISADVANTAGE_COLOR := Color("#f0922e")
 const BLOCKED_COLOR := Color("#e0413f")
 const READY_COLOR := Color("#b47bea")
-const TEAM_COLORS: Array[Color] = [Color("#3d7bc4"), Color("#b4383a")]
+const TEAM_COLORS: Array[Color] = UnitView.TEAM_COLORS
 
 var _state: BattleState
 var _unit_nodes: Dictionary = {}
@@ -198,15 +198,19 @@ func _animate_move() -> void:
 	_busy = true
 	_clear_highlights()
 	for node: Node3D in _unit_nodes.values():
-		node.get_node("Odds").visible = false
+		(node as UnitView).odds.visible = false
 	var reached: int = _path_left.find(_moving.cell)
 	if reached >= 0:
-		var tween: Tween = create_tween()
+		var walker := _unit_nodes[_moving.id] as UnitView
+		walker.walk(true)
 		for i: int in reached + 1:
-			tween.tween_property(_unit_nodes[_moving.id], "position", _to_world(_path_left[i]),
-				STEP_SECONDS)
+			var to: Vector3 = _to_world(_path_left[i])
+			walker.face(to)
+			var tween: Tween = create_tween()
+			tween.tween_property(walker, "position", to, STEP_SECONDS)
+			await tween.finished
+		walker.walk(false)
 		_path_left = _path_left.slice(reached + 1)
-		await tween.finished
 	var node: Node3D = _unit_nodes[_moving.id]
 	if not _state.is_paused() and not node.position.is_equal_approx(_to_world(_moving.cell)):
 		var back: Tween = create_tween()
@@ -483,6 +487,7 @@ func _ai_step(command: Command) -> void:
 
 ## Zvýrazní postavu na tahu, její dosah a překreslí HUD.
 func _refresh() -> void:
+	_play_events()
 	var unit: Unit = _state.current_unit()
 	var active: bool = _state.check_actor(unit.id).is_empty() and not _ai_turn()
 	_paths = Pathfinder.reachable(_state, unit) if active and _spell_index < 0 else {}
@@ -505,7 +510,7 @@ func _refresh() -> void:
 			_show_aura(caster)
 	for cell: Vector2i in _paths:
 		_add_box(_highlights, _to_world(cell) + Vector3(0, 0.01, 0), Vector3(0.82, 0.02, 0.82),
-			Color(TEAM_COLORS[unit.team], 0.5))
+			Color(TEAM_COLORS[unit.team], 0.3))
 	_add_box(_highlights, _to_world(unit.cell) + Vector3(0, 0.01, 0), Vector3(0.95, 0.02, 0.95),
 		Color("#e8c15a"))
 	if active and _spell_index < 0:
@@ -523,6 +528,19 @@ func _refresh() -> void:
 	_hud.show_prompt(_prompt_text())
 	_focus_camera()
 	_schedule_ai()
+
+
+## Animace útoků a kouzel, které se od posledního překreslení staly.
+func _play_events() -> void:
+	for event: Dictionary in _state.events:
+		var actor := _unit_nodes[event["actor"]] as UnitView
+		if event["kind"] == "cast":
+			actor.cast(_to_world(event["cell"]))
+		else:
+			var target: Unit = _state.get_unit(event["target"])
+			actor.attack(_to_world(target.cell), event["ranged"])
+			(_unit_nodes[target.id] as UnitView).face(actor.position)
+	_state.events.clear()
 
 
 func _clear_highlights() -> void:
@@ -549,7 +567,7 @@ func _fade_walls(screen: Vector2, on_map: bool, delta: float) -> void:
 	var direction: Vector3 = _camera.project_ray_normal(screen)
 	for wall: Array in _walls:
 		var faded: bool = on_map and (wall[1] as AABB).intersects_ray(from, direction) != null
-		var material := (wall[0] as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+		var material := (wall[0] as MeshInstance3D).get_surface_override_material(0) as StandardMaterial3D
 		var alpha: float = move_toward(material.albedo_color.a, 0.22 if faded else 1.0,
 			FADE_PER_SECOND * delta)
 		material.albedo_color.a = alpha
@@ -764,71 +782,38 @@ func _build_map() -> void:
 	for y: int in _state.grid.size.y:
 		for x: int in _state.grid.size.x:
 			var cell := Vector2i(x, y)
-			var color := Color("#56545c") if (x + y) % 2 == 0 else Color("#4a4952")
-			if _state.grid.is_difficult(cell):
-				color = Color("#6e5a3c")
-			_add_box(self, _to_world(cell) + Vector3(0, -0.1, 0), Vector3(0.96, 0.2, 0.96), color)
+			var at: Vector3 = _to_world(cell)
+			var shade: float = 0.5 if (x + y) % 2 == 0 else 0.43
+			var difficult: bool = _state.grid.is_difficult(cell)
+			MapView.place(self, "floor_dirt_small_A" if difficult else "floor_tile_small",
+				at + Vector3(0, -0.15, 0), Vector3(0.98, 0.15, 0.98),
+				Color(0.75, 0.55, 0.36) if difficult else Color(shade, shade, shade * 1.12))
+			if difficult:
+				MapView.place(self, "rubble_half", at, Vector3(0.7, 0.14, 0.7),
+					Color(0.62, 0.5, 0.38))
 			if _state.grid.is_low(cell):
-				_add_box(self, _to_world(cell) + Vector3(0, 0.25, 0), Vector3(0.8, 0.5, 0.8),
-					Color("#7a6248"))
+				MapView.place(self, "barrel_small" if (x + y) % 2 else "box_small", at,
+					Vector3(0.7, 0.55, 0.7), Color(0.75, 0.72, 0.72))
 			if _state.grid.is_wall(cell):
-				var centre: Vector3 = _to_world(cell) + Vector3(0, 0.6, 0)
 				var box := Vector3(1.0, 1.2, 1.0)
-				_walls.append([_add_box(self, centre, box, Color("#2f2e35")),
-					AABB(centre - box / 2.0, box)])
+				_walls.append([MapView.place(self, "wall", at, box, Color(0.5, 0.47, 0.56)),
+					AABB(at - Vector3(0.5, 0.0, 0.5), box)])
 
 
-## Dočasné figurky, dokud nebudou modely.
 func _build_unit(unit: Unit) -> Node3D:
-	var node := Node3D.new()
-	node.position = _to_world(unit.cell)
-	add_child(node)
-	var base := CylinderMesh.new()
-	base.top_radius = 0.38
-	base.bottom_radius = 0.4
-	base.height = 0.08
-	_add_mesh(node, base, Vector3(0, 0.05, 0), TEAM_COLORS[unit.team])
-	var body := CapsuleMesh.new()
-	body.radius = 0.22
-	body.height = 0.9
-	var color := Color("#cfc4a8") if unit.team == TestMap.ENEMY_TEAM else Color("#8b929c")
-	# Dočasné odlišení, dokud nebudou modely: Wight je vyšší a zelenošedý.
-	if unit.initiative_group == "wight":
-		color = Color("#5f8a72")
-		body.radius = 0.27
-		body.height = 1.05
-	_add_mesh(node, body, Vector3(0, 0.55, 0), color)
-	node.get_child(-1).name = "Body"
-	var label := Label3D.new()
-	label.name = "Name"
-	label.position = Vector3(0, 1.3, 0)
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.pixel_size = 0.006
-	node.add_child(label)
-	# Šance na zásah zvoleným útokem, viditelná bez najetí.
-	var odds := Label3D.new()
-	odds.name = "Odds"
-	odds.position = Vector3(0, 1.85, 0)
-	odds.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	odds.no_depth_test = true
-	odds.pixel_size = 0.006
-	odds.font_size = 48
-	odds.outline_size = 14
-	node.add_child(odds)
-	return node
+	var view := UnitView.new()
+	view.position = _to_world(unit.cell)
+	add_child(view)
+	view.setup(unit)
+	return view
 
 
 func _update_unit(unit: Unit) -> void:
-	var node: Node3D = _unit_nodes[unit.id]
-	node.visible = not unit.dead
-	(node.get_node("Name") as Label3D).text = "%s\n%d/%d" % [unit.display_name, unit.hp, unit.max_hp]
-	var body: Node3D = node.get_node("Body")
-	body.rotation_degrees.z = 90.0 if unit.prone else 0.0
-	body.position.y = 0.3 if unit.prone else 0.55
+	(_unit_nodes[unit.id] as UnitView).sync(unit)
 
 
 func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
-	var label := _unit_nodes[target.id].get_node("Odds") as Label3D
+	var label: Label3D = (_unit_nodes[target.id] as UnitView).odds
 	if _spell_index >= 0:
 		_update_spell_odds(label, unit, target, unit.spells[_spell_index])
 		return
@@ -971,14 +956,25 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.85, 0.68)
 	sun.rotation_degrees = Vector3(-50, -35, 0)
+	sun.light_energy = 1.25
 	sun.shadow_enabled = true
 	add_child(sun)
+	# Studené doplňkové světlo, ať mají postavy obrys.
+	for extra: Array in [[Color(0.45, 0.6, 1.0), 0.4, Vector3(-25, 60, 0)],
+			[Color(0.55, 0.7, 1.0), 0.6, Vector3(-35, 160, 0)]]:
+		var light := DirectionalLight3D.new()
+		light.light_color = extra[0]
+		light.light_energy = extra[1]
+		light.rotation_degrees = extra[2]
+		add_child(light)
 
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#20222e")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#565d7a")
+	environment.ssao_enabled = true
+	environment.glow_enabled = true
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
