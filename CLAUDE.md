@@ -119,6 +119,7 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
+0. Projít `docs/TODO.md` (fog of war a světlo, pozdní opportunity attack, čára zpoza rohu).
 1. Autor odehraje hru s novou grafikou a milníky 5–7, posoudí reel 06.
 2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
 3. Milník 8 pokračuje: efekty kouzel a projektily, zvuk ve hře, ladění zdí a světla, UI (stavový text se překrývá s jmenovkami).
