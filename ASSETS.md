@@ -11,7 +11,5 @@ Zatím žádné herní assety. Pravidla jsou v `docs/ART.md`.
 
 ## Ve hře (`assets/kaykit/`)
 - KayKit Character Pack: Adventurers 1.0 a Skeletons 1.0, Dungeon Remastered 1.0, Kay Lousberg, CC0 (licence vedle souborů). https://github.com/KayKit-Game-Assets
+- KayKit Halloween Bits 1.0, CC0: `lantern_standing` (`assets/kaykit/halloween/`). Louče a ohniště jsou vlastní tvary v `game/light_view.gd`.
 - `wight.glb` a `dwarf_cleric.glb` jsou naše úpravy těchto modelů (`tools/blender/kitbash.py`).
-
-## Zkoušené
-- KayKit Halloween Bits 1.0 (CC0), zatím nepoužito.

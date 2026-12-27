@@ -4,6 +4,7 @@ extends Resource
 
 @export var display_name: String
 @export var species: String
+@export var darkvision_ft: int
 ## Názvy class features a species traits, které pravidla znají (viz Unit.has).
 @export var features: PackedStringArray
 @export var attacks_per_action: int = 1

@@ -10,6 +10,7 @@ const FLIGHT_PER_CELL: float = 0.08
 ## Výška, ve které letí střely.
 const CHEST := Vector3(0, 0.8, 0)
 const FADE_PER_SECOND: float = 5.0
+const WALL_COLOR := Color(0.5, 0.47, 0.56)
 const NORMAL_COLOR := Color("#8fd47a")
 const DISADVANTAGE_COLOR := Color("#f0922e")
 const BLOCKED_COLOR := Color("#e0413f")
@@ -40,6 +41,11 @@ var _aim_key: Array = []
 var _choosing_area: bool = false
 var _area_preview: Node3D
 var _moving: Unit
+## Pole, na kterém figurka při animaci pohybu právě stojí.
+var _shown_cell: Vector2i
+var _fog: FogView
+## Figurka vykloněná kvůli míření.
+var _aim_leaner: UnitView
 ## Pole cesty, která ještě nebyla odanimovaná.
 var _path_left: Array[Vector2i] = []
 var _zoom_before_focus: float = 0.0
@@ -62,6 +68,13 @@ func _ready() -> void:
 		_unit_nodes[unit.id] = _build_unit(unit)
 	_highlights = Node3D.new()
 	add_child(_highlights)
+	for source: LightSource in _state.grid.lights:
+		var light := LightView.new()
+		light.position = _to_world(source.cell)
+		add_child(light)
+		light.setup(source, _state.grid.is_low(source.cell))
+	_fog = FogView.new()
+	add_child(_fog)
 	_hud = Hud.new()
 	_hud.dash_pressed.connect(_dash)
 	_hud.dodge_pressed.connect(_dodge)
@@ -177,7 +190,7 @@ func _click(cell: Vector2i) -> void:
 	if _busy or _ai_turn():
 		return
 	var unit: Unit = _state.current_unit()
-	var target: Unit = _state.unit_at(cell)
+	var target: Unit = _known_unit(cell)
 	if _spell_index >= 0:
 		_pick_spell_target(cell)
 	elif _choosing_area:
@@ -191,12 +204,14 @@ func _click(cell: Vector2i) -> void:
 
 
 func _move(unit: Unit, path: Array[Vector2i]) -> void:
+	var start: Vector2i = unit.cell
 	var error: String = _state.apply(MoveCommand.new(unit.id, path))
 	if not error.is_empty():
 		push_warning(error)
 		return
 	_moving = unit
 	_path_left = path.duplicate()
+	_shown_cell = start
 	_animate_move()
 
 
@@ -209,21 +224,28 @@ func _animate_move() -> void:
 	var reached: int = _path_left.find(_moving.cell)
 	if reached >= 0:
 		var walker := _unit_nodes[_moving.id] as UnitView
-		walker.walk(true)
-		# Jeden plynulý běh: rozběh na prvním poli, doběh na posledním.
-		var tween: Tween = create_tween()
-		for i: int in reached + 1:
-			var to: Vector3 = _to_world(_path_left[i])
-			var before: Vector3 = walker.position if i == 0 else _to_world(_path_left[i - 1])
-			tween.tween_callback(walker.face.bind(to + (to - before)))
-			var step: PropertyTweener = tween.tween_property(walker, "position", to, STEP_SECONDS)
-			if i == 0 and reached > 0:
-				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			elif i == reached:
-				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		await tween.finished
-		walker.walk(false)
+		var cells: Array[Vector2i] = _path_left.slice(0, reached + 1)
 		_path_left = _path_left.slice(reached + 1)
+		walker.walk(true)
+		# Po polích: opportunity attack přijde před opuštěním pole, Ready po vstupu.
+		for i: int in cells.size():
+			await _play_reactions_at(walker)
+			if walker.is_down():
+				break
+			var to: Vector3 = _to_world(cells[i])
+			var from: Vector3 = _to_world(_shown_cell)
+			walker.face(to + (to - from))
+			var tween: Tween = create_tween()
+			var step: PropertyTweener = tween.tween_property(walker, "position", to, STEP_SECONDS)
+			if i == 0 and cells.size() > 1:
+				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			elif i == cells.size() - 1:
+				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			await tween.finished
+			_shown_cell = cells[i]
+			_update_fog()
+		walker.walk(false)
+		await _play_reactions_at(walker)
 	var node: Node3D = _unit_nodes[_moving.id]
 	if not _state.is_paused() and not node.position.is_equal_approx(_to_world(_moving.cell)):
 		var back: Tween = create_tween()
@@ -342,7 +364,8 @@ func _cancel_spell() -> void:
 func _pick_spell_target(cell: Vector2i) -> void:
 	var unit: Unit = _state.current_unit()
 	var spell: SpellData = unit.spells[_spell_index]
-	if not SpellRules.check_target(_state, unit, spell, cell).is_empty():
+	if not SpellRules.check_target(_state, unit, spell, cell).is_empty() \
+			or (_state.unit_at(cell) != null and _known_unit(cell) == null):
 		return
 	if spell.kind == SpellData.Kind.BLESS:
 		# Druhé kliknutí na vybraného spojence sešle hned.
@@ -460,6 +483,35 @@ func _restart() -> void:
 		get_tree().reload_current_scene()
 
 
+## Postava na poli, o které hráč ví (neviditelné nepřátele neukazuje).
+func _known_unit(cell: Vector2i) -> Unit:
+	var unit: Unit = _state.unit_at(cell)
+	if unit != null and unit.team != TestMap.HERO_TEAM and not _fog.sees(cell):
+		return null
+	return unit
+
+
+## Přepočítá mlhu, ztmaví zdi a schová, co hrdinové nevidí.
+func _update_fog() -> void:
+	_fog.update(_state, TestMap.HERO_TEAM)
+	for y: int in _state.grid.size.y:
+		for x: int in _state.grid.size.x:
+			var cell := Vector2i(x, y)
+			if not _state.grid.is_wall(cell):
+				_fog.paint(cell, _to_world(cell))
+	for wall: Array in _walls:
+		var shade: float = [0.12, 0.55, 1.0][_fog.wall_state(wall[2])]
+		var material := (wall[0] as MeshInstance3D).get_surface_override_material(0) \
+			as StandardMaterial3D
+		material.albedo_color = Color(WALL_COLOR.r * shade, WALL_COLOR.g * shade,
+			WALL_COLOR.b * shade, material.albedo_color.a)
+	for unit: Unit in _state.units.values():
+		var cell: Vector2i = _shown_cell if unit == _moving and _busy else unit.cell
+		var view := _unit_nodes[unit.id] as UnitView
+		view.visible = unit.team == TestMap.HERO_TEAM or _fog.sees(cell) \
+			or (unit.dead and _fog.explored(cell))
+
+
 ## Hraje teď postavu počítač?
 func _ai_turn() -> bool:
 	var unit: Unit = _state.current_unit()
@@ -505,13 +557,14 @@ func _refresh() -> void:
 	var active: bool = _state.check_actor(unit.id).is_empty() and not _ai_turn()
 	_paths = Pathfinder.reachable(_state, unit) if active and _spell_index < 0 else {}
 	_clear_highlights()
+	_update_fog()
 	for other: Unit in _state.units.values():
 		_update_unit(other)
 		_update_odds(unit, other, active)
 		# Odstrčení posune postavu bez animace pohybu.
 		if not _busy and other != _moving:
 			_unit_nodes[other.id].position = _to_world(other.cell)
-		if active and _spell_index < 0 \
+		if active and _spell_index < 0 and _known_unit(other.cell) == other \
 				and AttackCommand.new(unit.id, other.id, _attack_index).validate(_state).is_empty():
 			var preview: AttackRules.Preview = AttackRules.preview(
 				_state, unit, other, unit.attacks[_attack_index])
@@ -543,6 +596,22 @@ func _refresh() -> void:
 	_schedule_ai()
 
 
+## Útoky na jdoucí postavu, které se staly na poli, kde zrovna je.
+func _play_reactions_at(walker: UnitView) -> void:
+	var i: int = 0
+	while i < _state.events.size():
+		var event: Dictionary = _state.events[i]
+		if event["kind"] != "attack" or event["target"] != _moving.id \
+				or event["target_cell"] != _shown_cell:
+			i += 1
+			continue
+		_state.events.remove_at(i)
+		walker.walk(false)
+		_play_attack(_unit_nodes[event["actor"]], event)
+		await get_tree().create_timer(_impact_left + 0.35).timeout
+		walker.walk(true)
+
+
 ## Animace útoků a kouzel, které se od posledního překreslení staly. Cíle ukážou
 ## poškození (i pád) až ve chvíli dopadu.
 func _play_events() -> void:
@@ -564,8 +633,15 @@ func _play_attack(actor: UnitView, event: Dictionary) -> void:
 	var unit: Unit = _state.get_unit(event["target"])
 	var target := _unit_nodes[unit.id] as UnitView
 	var from: Vector3 = actor.position + CHEST
-	var to: Vector3 = _to_world(unit.cell) + CHEST
-	var finisher: bool = event["hit"] and (unit.dead or unit.is_down())
+	var to: Vector3 = _to_world(event["target_cell"]) + CHEST
+	var finisher: bool = event["hit"] and (event["dead"] or event["down"])
+	# Útok zpoza rohu: figurka se na chvíli vykloní.
+	var offset: Vector3 = _grid_to_world(event["origin"]) + CHEST - from
+	offset.y = 0.0
+	if offset.length() > 0.1:
+		actor.lean(offset)
+		from += offset
+		get_tree().create_timer(1.1).timeout.connect(actor.lean.bind(Vector3.ZERO))
 	var release: float = actor.attack(to - CHEST, event["ranged"], finisher)
 	target.face(actor.position)
 	target.hit_from(actor.position)
@@ -586,7 +662,15 @@ func _play_attack(actor: UnitView, event: Dictionary) -> void:
 	if event["hit"]:
 		Effects.sparks(self, to, Color("#ffd9a0") if color == Effects.ARROW_COLOR else color,
 			24 if finisher else 12, impact)
-	_show_result(target, unit, impact, not event["hit"])
+	var change: int = event["hp_after"] - target.shown_hp()
+	var at: Vector3 = _to_world(event["target_cell"]) + Vector3(0, 2.25, 0)
+	if change < 0:
+		Effects.float_text(self, at, str(change), Effects.DAMAGE_COLOR, impact)
+	elif not event["hit"]:
+		Effects.float_text(self, at, "miss", Effects.MISS_COLOR, impact)
+	target.hold(impact)
+	target.sync_hit(unit, event["hp_after"], event["down"] or unit.prone, event["dead"])
+	_impact_left = maxf(_impact_left, impact)
 
 
 func _play_cast(actor: UnitView, event: Dictionary) -> void:
@@ -666,7 +750,7 @@ func _fade_walls(screen: Vector2, on_map: bool, delta: float) -> void:
 ## Čára míření na nepřítele pod kurzorem: kudy střela letí, případně o co se rozbije.
 func _update_aim(cell: Vector2i) -> void:
 	var unit: Unit = _state.current_unit()
-	var target: Unit = _state.unit_at(cell)
+	var target: Unit = _known_unit(cell)
 	if _busy or target == null or target.team == unit.team or not _state.check_actor(unit.id).is_empty():
 		target = null
 	var key: Array = [] if target == null else [
@@ -676,6 +760,9 @@ func _update_aim(cell: Vector2i) -> void:
 	_aim_key = key
 	for child: Node in _aim.get_children():
 		child.queue_free()
+	if _aim_leaner != null:
+		_aim_leaner.lean(Vector3.ZERO)
+		_aim_leaner = null
 	if target == null:
 		return
 
@@ -688,13 +775,11 @@ func _update_aim(cell: Vector2i) -> void:
 	var from: Vector3 = _grid_to_world(preview.origin) + Vector3(0, 0.75, 0)
 	var to: Vector3 = _grid_to_world(preview.blocked_at if blocked else preview.aim) \
 		+ Vector3(0, 0.75, 0)
-	# Vyklonění zpoza rohu: krátká čára od figurky k místu, odkud míří.
-	var body: Vector3 = _to_world(unit.cell) + Vector3(0, 0.75, 0)
-	if body.distance_to(from) > 0.1:
-		var lean: MeshInstance3D = _add_box(_aim, (body + from) / 2.0,
-			Vector3(0.03, 0.03, body.distance_to(from)), color)
-		lean.rotation.y = atan2(from.x - body.x, from.z - body.z)
-		_on_top(lean)
+	# Zpoza rohu: vykloní se sama figurka a čára vede rovně od ní.
+	var offset: Vector3 = _grid_to_world(preview.origin) - _to_world(unit.cell)
+	if not blocked and offset.length() > 0.1:
+		_aim_leaner = _unit_nodes[unit.id] as UnitView
+		_aim_leaner.lean(offset)
 	var line: MeshInstance3D = _add_box(_aim, (from + to) / 2.0,
 		Vector3(0.06, 0.06, from.distance_to(to)), color)
 	line.rotation.y = atan2(to.x - from.x, to.z - from.z)
@@ -740,7 +825,11 @@ func _tooltip_for(cell: Vector2i) -> String:
 	if _state.grid.is_low(cell):
 		return "Low obstacle\nImpassable, gives half cover"
 	var lines: PackedStringArray = []
-	var target: Unit = _state.unit_at(cell)
+	if not _state.grid.is_inside(cell):
+		return ""
+	if not (_fog.wall_state(cell) > 0 if _state.grid.is_wall(cell) else _fog.explored(cell)):
+		return "Unexplored"
+	var target: Unit = _known_unit(cell)
 	if target != null:
 		lines.append("%s   HP %d/%d   AC %d" % [
 			target.display_name, target.hp, target.max_hp, target.ac])
@@ -755,6 +844,8 @@ func _tooltip_for(cell: Vector2i) -> String:
 		lines.append_array(_move_warnings(_paths[cell]))
 	if _state.grid.is_difficult(cell):
 		lines.append("Difficult Terrain\nEntering costs 10 ft instead of 5 ft")
+	if _state.grid.is_inside(cell):
+		lines.append(Vision.NAMES[Vision.light_at(_state.grid, cell)])
 	return "\n".join(lines)
 
 
@@ -771,13 +862,15 @@ func _move_warnings(path: Array[Vector2i]) -> PackedStringArray:
 			threats = _state.opportunity_threats(unit, from, cell)
 		free = maxi(free - cost, 0)
 		for threat: Unit in threats:
-			if threat.reaction_modes[Reaction.Type.OPPORTUNITY] == Reaction.Mode.NEVER:
+			if _known_unit(threat.cell) == null \
+					or threat.reaction_modes[Reaction.Type.OPPORTUNITY] == Reaction.Mode.NEVER:
 				continue
 			var text: String = "Provokes opportunity attack: " + threat.display_name
 			if text not in warnings:
 				warnings.append(text)
 		for other: Unit in _state.units.values():
 			if other.team != unit.team and not other.is_down() and other.reaction_available \
+					and _known_unit(other.cell) == other \
 					and other.reaction_modes[Reaction.Type.READY] != Reaction.Mode.NEVER \
 					and _state.watches(other, cell) and not _state.watches(other, from):
 				var text: String = "Triggers readied attack: " + other.display_name
@@ -826,6 +919,8 @@ func _conditions(unit: Unit) -> PackedStringArray:
 	var result: PackedStringArray = []
 	if not unit.species.is_empty():
 		result.append(unit.species)
+	if unit.darkvision > 0:
+		result.append("Darkvision %d ft" % (unit.darkvision * 5))
 	if unit.prone:
 		result.append("Prone")
 	if unit.dodging:
@@ -879,13 +974,14 @@ func _build_map() -> void:
 			if difficult:
 				MapView.place(self, "rubble_half", at, Vector3(0.7, 0.14, 0.7),
 					Color(0.62, 0.5, 0.38))
-			if _state.grid.is_low(cell):
+			if _state.grid.is_low(cell) and not _state.grid.lights.any(
+					func(source: LightSource) -> bool: return source.cell == cell):
 				MapView.place(self, "barrel_small" if (x + y) % 2 else "box_small", at,
 					Vector3(0.7, 0.55, 0.7), Color(0.75, 0.72, 0.72))
 			if _state.grid.is_wall(cell):
 				var box := Vector3(1.0, 1.2, 1.0)
-				_walls.append([MapView.place(self, "wall", at, box, Color(0.5, 0.47, 0.56)),
-					AABB(at - Vector3(0.5, 0.0, 0.5), box)])
+				_walls.append([MapView.place(self, "wall", at, box, WALL_COLOR),
+					AABB(at - Vector3(0.5, 0.0, 0.5), box), cell])
 
 
 func _build_unit(unit: Unit) -> Node3D:
@@ -905,7 +1001,7 @@ func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
 	if _spell_index >= 0:
 		_update_spell_odds(label, unit, target, unit.spells[_spell_index])
 		return
-	label.visible = active and target.team != unit.team \
+	label.visible = active and target.team != unit.team and _known_unit(target.cell) == target \
 		and AttackCommand.new(unit.id, target.id, _attack_index).validate(_state).is_empty()
 	if not label.visible:
 		return
@@ -917,7 +1013,7 @@ func _update_odds(unit: Unit, target: Unit, active: bool) -> void:
 
 ## Šance u cílů vybraného spellu: zásah, neúspěšný save, nebo počet šipek.
 func _update_spell_odds(label: Label3D, unit: Unit, target: Unit, spell: SpellData) -> void:
-	label.visible = not target.dead \
+	label.visible = not target.dead and _known_unit(target.cell) == target \
 		and SpellRules.check_target(_state, unit, spell, target.cell).is_empty() \
 		and spell.kind in [SpellData.Kind.ATTACK, SpellData.Kind.SAVE, SpellData.Kind.DARTS]
 	if not label.visible:
@@ -1044,12 +1140,13 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.85, 0.68)
 	sun.rotation_degrees = Vector3(-50, -35, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 0.32
+	sun.light_color = Color(0.55, 0.65, 1.0)
 	sun.shadow_enabled = true
 	add_child(sun)
 	# Studené doplňkové světlo, ať mají postavy obrys.
-	for extra: Array in [[Color(0.45, 0.6, 1.0), 0.4, Vector3(-25, 60, 0)],
-			[Color(0.55, 0.7, 1.0), 0.6, Vector3(-35, 160, 0)]]:
+	for extra: Array in [[Color(0.45, 0.6, 1.0), 0.14, Vector3(-25, 60, 0)],
+			[Color(0.55, 0.7, 1.0), 0.3, Vector3(-35, 160, 0)]]:
 		var light := DirectionalLight3D.new()
 		light.light_color = extra[0]
 		light.light_energy = extra[1]
@@ -1060,7 +1157,7 @@ func _build_environment() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#20222e")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#565d7a")
+	environment.ambient_light_color = Color("#474e6e")
 	environment.ssao_enabled = true
 	environment.glow_enabled = true
 	var world := WorldEnvironment.new()

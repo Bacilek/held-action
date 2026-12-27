@@ -27,6 +27,7 @@ display_name = "Skeleton"
 dex_save = 3
 con_save = 2
 wis_save = -1
+darkvision_ft = 60
 max_hp = 13
 ac = 14
 initiative_bonus = 3

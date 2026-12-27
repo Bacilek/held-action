@@ -7,6 +7,13 @@ var _walls: Dictionary = {}
 var _difficult: Dictionary = {}
 ## Nízké překážky: neprůchozí, střílet se přes ně dá.
 var _low: Dictionary = {}
+## Okolní světlo (Vision.Light): 2 = bright, 0 = tma.
+var ambient: int = 2
+var lights: Array[LightSource] = []
+## Paměti pro Vision.
+var light_cache: Dictionary = {}
+var sight_cache: Dictionary = {}
+var spread_cache: Dictionary = {}
 
 
 func _init(grid_size: Vector2i) -> void:
@@ -15,10 +22,18 @@ func _init(grid_size: Vector2i) -> void:
 
 func add_wall(cell: Vector2i) -> void:
 	_walls[cell] = true
+	light_cache.clear()
+	sight_cache.clear()
+	spread_cache.clear()
 
 
 func add_difficult(cell: Vector2i) -> void:
 	_difficult[cell] = true
+
+
+func add_light(source: LightSource) -> void:
+	lights.append(source)
+	light_cache.clear()
 
 
 func is_inside(cell: Vector2i) -> bool:

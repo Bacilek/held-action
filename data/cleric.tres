@@ -28,6 +28,7 @@ spells = Array[ExtResource("sp_script")]([ExtResource("sp_sacred_flame"), ExtRes
 spell_slots = PackedInt32Array(4, 3, 2)
 spell_attack = 7
 spell_mod = 4
+darkvision_ft = 120
 max_hp = 43
 ac = 18
 death_saves = true

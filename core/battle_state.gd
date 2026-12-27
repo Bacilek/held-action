@@ -326,6 +326,7 @@ func damage(unit: Unit, amount: int, critical: bool) -> void:
 	if amount <= 0 or unit.dead:
 		return
 	_apply_damage(unit, amount, critical)
+	_note_damage(unit)
 	if unit.concentration.is_empty():
 		return
 	# Na 0 HP (Incapacitated) končí hned, jinak Constitution save.
@@ -333,6 +334,16 @@ func damage(unit: Unit, amount: int, critical: bool) -> void:
 	if unit.is_down() or not saving_throw(
 			unit, "Constitution", unit.con_save, clampi(amount / 2, 10, 30)):
 		end_concentration(unit)
+
+
+## Animace ukazují stav po konkrétním útoku, ne až po celém pohybu.
+func _note_damage(unit: Unit) -> void:
+	for i: int in range(events.size() - 1, -1, -1):
+		if events[i].get("target") == unit.id:
+			events[i]["hp_after"] = unit.hp
+			events[i]["down"] = unit.is_down()
+			events[i]["dead"] = unit.dead
+			return
 
 
 func _apply_damage(unit: Unit, amount: int, critical: bool) -> void:
@@ -500,7 +511,7 @@ func opportunity_threats(mover: Unit, from: Vector2i, to: Vector2i) -> Array[Uni
 				or other.melee_attack() < 0:
 			continue
 		if AttackRules.distance(other.cell, from) <= 1 and AttackRules.distance(other.cell, to) > 1 \
-				and LineOfSight.check(grid, other.cell, from).cover != LineOfSight.Cover.TOTAL:
+				and Vision.can_see(grid, other, from):
 			threats.append(other)
 	return threats
 
@@ -509,7 +520,8 @@ func queue_ready_triggers(mover: Unit, from: Vector2i) -> void:
 	for other: Unit in units.values():
 		if other.team == mover.team or other.is_down() or other.ready_attack < 0:
 			continue
-		if watches(other, mover.cell) and not watches(other, from):
+		if watches(other, mover.cell) and not watches(other, from) \
+				and Vision.can_see(grid, other, mover.cell):
 			_reactions.append(Reaction.new(
 				Reaction.Type.READY, other.id, mover.id, other.ready_attack))
 
@@ -537,7 +549,8 @@ func _can_react(reaction: Reaction) -> bool:
 	if reactor.is_down() or not reactor.reaction_available:
 		return false
 	if reaction.type == Reaction.Type.UNCANNY_DODGE:
-		return true
+		# "an attacker that you can see"
+		return Vision.can_see(grid, reactor, target.cell)
 	if reaction.type == Reaction.Type.SHIELD:
 		return not reactor.slot_spent and _lowest_slot(reactor) >= 0
 	if target.is_down():

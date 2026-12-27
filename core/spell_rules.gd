@@ -40,6 +40,10 @@ static func check_target(state: BattleState, caster: Unit, spell: SpellData,
 	if LineOfSight.check(state.grid, caster.cell, cell).cover == LineOfSight.Cover.TOTAL:
 		return "No line of sight."
 	var target: Unit = state.unit_at(cell)
+	# Tyhle spelly podle SRD míří na to, co sesilatel vidí.
+	if spell.kind in [SpellData.Kind.SAVE, SpellData.Kind.DARTS, SpellData.Kind.HEAL,
+			SpellData.Kind.TELEPORT] and not Vision.can_see(state.grid, caster, cell):
+		return "You can't see it."
 	match spell.kind:
 		SpellData.Kind.AREA_SAVE:
 			return "Can't target a wall." if state.grid.is_wall(cell) else ""

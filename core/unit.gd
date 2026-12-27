@@ -43,6 +43,8 @@ var disengaged: bool = false
 var ready_attack: int = -1
 var ready_centre: Vector2i
 var species: String
+## Dosah darkvision v polích, 0 = nemá.
+var darkvision: int = 0
 var features: PackedStringArray = []
 var attacks_per_action: int = 1
 ## Útoky, které zbývají z rozehrané akce Attack.
@@ -141,6 +143,8 @@ func apply_stats(stats: UnitStats) -> void:
 	resistances = stats.resistances
 	attacks = stats.attacks
 	species = stats.species
+	# Zkrácené dosahy jako u dostřelu.
+	darkvision = roundi(stats.darkvision_ft / 10.0)
 	features = stats.features
 	attacks_per_action = stats.attacks_per_action
 	crit_min = stats.crit_min

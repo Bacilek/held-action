@@ -56,6 +56,8 @@ var _swing: int = 0
 var _motion: Tween
 ## Odkud přišel poslední úder, ať cíl odletí správným směrem.
 var _hit_from: Vector3
+## Vyklonění zpoza rohu (posun modelu i při útoku).
+var _lean: Vector3
 
 
 func setup(unit: Unit) -> void:
@@ -227,6 +229,27 @@ func cast(target: Vector3) -> float:
 	return 0.55
 
 
+## Vykloní figurku zpoza rohu (nulový vektor = zpět na své pole).
+func lean(offset: Vector3) -> void:
+	if offset.is_equal_approx(_lean):
+		return
+	_lean = offset
+	_move_model([[Vector3.ZERO, 0.16]])
+
+
+func is_down() -> bool:
+	return _down
+
+
+## Stav po jednom konkrétním útoku, uprostřed pohybu.
+func sync_hit(unit: Unit, hp: int, down: bool, dead: bool) -> void:
+	var now: Array = [unit.display_name, hp, unit.max_hp, down, dead]
+	if _hold > 0.0:
+		_pending = now
+	else:
+		_apply(now)
+
+
 ## Nastaví, odkud přiletí příští zásah.
 func hit_from(from: Vector3) -> void:
 	_hit_from = from
@@ -265,7 +288,7 @@ func _move_model(steps: Array) -> void:
 		_motion.kill()
 	_motion = create_tween()
 	for step: Array in steps:
-		_motion.tween_property(_model, "position", Vector3.UP * MODEL_Y + step[0], step[1]) \
+		_motion.tween_property(_model, "position", Vector3.UP * MODEL_Y + _lean + step[0], step[1]) \
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 

@@ -86,6 +86,9 @@ Poslední aktualizace: 2026-12-26.
 
 - Animace po připomínce („roboticky“): nápřah ≤0,34 s a prudký sek se zamrznutím, výpad, střídání útoků, finisher, odhození, záblesk, jiskry, běh, nabíjení kouzel, stopa za střelou (`game/unit_view.gd`, `game/effects.gd`). Mrtví zůstávají ležet bez textů a podstavce, chodí se po nich. 121 testů. Autor neposoudil.
 
+- Světlo a vidění (2026-12-27): `core/vision.gd`, zdroje světla na testovací mapě (louče, ohniště, lucerna), darkvision, unseen attacker/target, spelly „that you can see“, fog of war pro hrdiny (`game/fog_view.gd`, `-- --nofog` ji vypne). AI útočí jen na viděné. Opportunity attack se přehrává před opuštěním pole. Zpoza rohu se vyklání figurka, čára je rovná. 128 testů. Autor neodehrál.
+- Simulace po přidání tmy (30 soubojů, bez spellů): hrdinové vyhrají 67 % (dřív 80 %).
+
 **Rozhodnuto**
 - Animace mají být dynamické, ne „robotické a generické“ (2026-12-27). Kamera se netřese.
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
@@ -119,7 +122,7 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-0. Projít `docs/TODO.md` (fog of war a světlo, pozdní opportunity attack, čára zpoza rohu).
+0. Autor posoudí světlo a mlhu; návrhy dalšího kroku: zvuk ve hře, větší mapa s cílem mise, zapalování a nošení světla.
 1. Autor odehraje hru s novou grafikou a milníky 5–7, posoudí reel 06.
 2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
 3. Milník 8 pokračuje: efekty kouzel a projektily, zvuk ve hře, ladění zdí a světla, UI (stavový text se překrývá s jmenovkami).

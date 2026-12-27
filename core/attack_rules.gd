@@ -57,6 +57,11 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 		result.advantage_reasons.append("guiding bolt")
 	if attacker.sapped_by != 0:
 		result.disadvantage_reasons.append("sapped")
+	# Unseen Attackers and Targets.
+	if not Vision.can_see(state.grid, attacker, target.cell):
+		result.disadvantage_reasons.append("can't see the target")
+	if not target.is_down() and not Vision.can_see(state.grid, target, attacker.cell):
+		result.advantage_reasons.append("unseen attacker")
 	if target.is_down():
 		result.advantage_reasons.append("target unconscious")
 	if target.prone:

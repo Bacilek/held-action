@@ -33,13 +33,16 @@ static func next_command(state: BattleState) -> Command:
 	if foes.is_empty():
 		return null
 
+	# Útočí jen na ty, o kterých jeho strana ví; jinak jde naslepo blíž.
+	var seen: Array[Unit] = foes.filter(func(foe: Unit) -> bool:
+		return Vision.team_sees(state, unit.team, foe.cell))
 	var paths: Dictionary = {}
 	if not unit.moved:
 		paths = Pathfinder.reachable(state, unit)
 	paths[unit.cell] = [] as Array[Vector2i]
 
 	if unit.can_attack():
-		var plan: Plan = _best_attack(state, unit, foes, paths)
+		var plan: Plan = _best_attack(state, unit, seen, paths)
 		if plan.target_id != 0:
 			if plan.cell != unit.cell:
 				return MoveCommand.new(unit.id, plan.path)
@@ -49,7 +52,7 @@ static func next_command(state: BattleState) -> Command:
 	if unit.attacked and not unit.can_attack():
 		return null
 	# Na útok nedosáhne: jde blíž, a když to nestačí, použije Dash.
-	var field: Dictionary = _distances(state.grid, foes)
+	var field: Dictionary = _distances(state.grid, foes if seen.is_empty() else seen)
 	if unit.action_available and not unit.moved \
 			and field.get(unit.cell, 999) > unit.movement_left + 1:
 		return DashCommand.new(unit.id)

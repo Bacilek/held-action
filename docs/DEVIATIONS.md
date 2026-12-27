@@ -49,3 +49,9 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 ## Wight (testovací mise)
 - Chybí Life Drain a Sunlight Sensitivity.
 
+## Světlo a vidění
+- Poloměry světel a darkvision zkrácené ft / 10 jako dostřel. Campfire SRD nedefinuje, svítí jako torch.
+- Světla jsou pevná, nejdou zhasnout, nosit ani zapálit. Hooded Lantern nejde přiklopit.
+- Vidění nemá v osvětlených místech horní dosah (SRD ho neurčuje).
+- Pohyb se o neviditelného nepřítele zastaví (jeho pole nejde vybrat), čímž ho hráč může nepřímo odhalit. Log a iniciativa jmenují i neviditelné nepřátele.
+

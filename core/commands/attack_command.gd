@@ -48,9 +48,12 @@ func step(state: BattleState) -> bool:
 static func resolve(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
 		label: String = "") -> bool:
 	var event: Dictionary = {"actor": unit.id, "target": target.id, "kind": "attack",
-		"ranged": attack.ranged, "damage_type": attack.damage_type, "hit": false}
+		"ranged": attack.ranged, "damage_type": attack.damage_type, "hit": false,
+		"target_cell": target.cell, "hp_after": target.hp,
+		"down": target.is_down(), "dead": target.dead}
 	state.events.append(event)
 	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
+	event["origin"] = preview.origin
 
 	# Jednorázové efekty se spotřebují hodem.
 	unit.aimed = false

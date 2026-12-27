@@ -36,6 +36,7 @@ attacks_per_action = 2
 dex_save = 2
 con_save = 3
 wis_save = 1
+darkvision_ft = 60
 max_hp = 82
 ac = 14
 initiative_bonus = 4

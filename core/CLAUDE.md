@@ -13,4 +13,5 @@ Pravidla hry bez scén, UI a grafiky. Testy v `tests/`.
 - Pohyb a akce nejdřív volají `BattleState.check_actor()`. Začátek tahu a death save řeší `BattleState.advance_turn()`.
 - Čísla útoku (dosah, advantage, šance) počítá jen `AttackRules.preview()`, aby UI a `AttackCommand` nemohly ukazovat něco jiného.
 - `BattleState.events` jsou jen pro animace (útok, kouzlo); zobrazení je čte a maže, pravidla je nepoužívají.
+- Vidění řeší jen `Vision` (světlo, darkvision, paměť line of sight v `Grid`). Událost útoku nese pole cíle a stav po zásahu, aby šla přehrát uprostřed pohybu.
 - Do logu přes `BattleState.note()`. Hodnoty přidávej `LogEntry.add_value(součet, rozpis)`.
