@@ -37,3 +37,4 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 | srovnání vzhledu A/B (`tools/godot_preview/compare.gd`) | 05 | 2026-12-27 |
 | před a po: Fighter vs. 2 Skeletoni a Wight | 06 | 0dfc4e5 (válečky), po d4de478 (KayKit se střelami) |
 | před a po: stejná bitka se světlem a mlhou | 07 | 2fad002 (bez tmy), po commitu se světlem |
+| příběh mise 1 v osmi záběrech (cela, plížení, červená pole, poplach, boj, osvobození, Fireball, útěk) | 08 | 155b43a |
