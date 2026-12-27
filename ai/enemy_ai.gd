@@ -111,7 +111,9 @@ static func _attack_value(state: BattleState, unit: Unit, foe: Unit, attack: Att
 
 static func _average(attack: AttackData, target: Unit) -> float:
 	var raw: float = attack.dice_count * (attack.die_size + 1) / 2.0 + attack.damage_bonus
-	return target.modify_damage(roundi(raw), attack.damage_type)
+	var extra: float = attack.extra_dice_count * (attack.extra_die_size + 1) / 2.0
+	return target.modify_damage(roundi(raw), attack.damage_type) \
+		+ target.modify_damage(roundi(extra), attack.extra_damage_type)
 
 
 ## Očekávané poškození z opportunity attacků po cestě.

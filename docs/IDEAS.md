@@ -10,3 +10,9 @@ Zatím neimplementovat, ale myslet na to v návrhu.
 
 ## Přeskakování překážek (autor, 2026-12-26)
 Nízké překážky jsou pro všechny neprůchozí, některé postavy je později budou umět překonat.
+
+## Skutečné mise (autor, 2026-12-27)
+- Současná mise je jen testovací.
+- Se 4 hrdiny na levelu 5: víc silnějších nepřátel, nepříznivější terén, větší mapa, několik soubojů za herní den.
+- Vedlejší cíle: někoho zachránit, něco stihnout v čase, někam doběhnout.
+

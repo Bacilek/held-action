@@ -30,6 +30,7 @@ var ac: int = 10
 var attacks: Array[AttackData] = []
 var vulnerabilities: PackedStringArray = []
 var immunities: PackedStringArray = []
+var resistances: PackedStringArray = []
 var death_saves: bool = false
 var death_successes: int = 0
 var death_failures: int = 0
@@ -134,6 +135,7 @@ func apply_stats(stats: UnitStats) -> void:
 	death_saves = stats.death_saves
 	vulnerabilities = stats.vulnerabilities
 	immunities = stats.immunities
+	resistances = stats.resistances
 	attacks = stats.attacks
 	species = stats.species
 	features = stats.features
@@ -193,4 +195,6 @@ func is_down() -> bool:
 func modify_damage(amount: int, type: String) -> int:
 	if type in immunities:
 		return 0
+	if type in resistances:
+		amount = amount >> 1
 	return amount * 2 if type in vulnerabilities else amount

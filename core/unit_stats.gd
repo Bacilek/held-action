@@ -35,4 +35,5 @@ extends Resource
 @export var death_saves: bool
 @export var vulnerabilities: PackedStringArray
 @export var immunities: PackedStringArray
+@export var resistances: PackedStringArray
 @export var attacks: Array[AttackData]

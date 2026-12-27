@@ -685,6 +685,9 @@ func _attack_text(unit: Unit, target: Unit) -> String:
 		attack.display_name, roundi(preview.hit_chance * 100.0), attack.to_hit,
 		preview.target_ac, attack.dice_count, attack.die_size, attack.damage_bonus,
 		attack.damage_type]
+	if attack.extra_dice_count > 0:
+		text += " + %dd%d %s" % [
+			attack.extra_dice_count, attack.extra_die_size, attack.extra_damage_type]
 	if preview.cover != LineOfSight.Cover.NONE:
 		text = "%s from %s: +%d AC\n%s" % [LineOfSight.NAMES[preview.cover].capitalize(),
 			preview.cover_source,

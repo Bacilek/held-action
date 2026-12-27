@@ -255,3 +255,16 @@ func test_sight_starts_in_the_middle_of_the_attacker() -> void:
 	assert_eq(LineOfSight.first_wall_hit(_state.grid, sight.origin, sight.aim), Vector2.INF,
 		"čára k viditelnému bodu nevede zdí")
 
+
+func test_resistance_halves_and_extra_damage_is_added() -> void:
+	_enemy.resistances = ["Necrotic"]
+	assert_eq(_enemy.modify_damage(7, "Necrotic"), 3)
+	var attack: AttackData = load("res://data/wight.tres").attacks[0]
+	for i: int in 30:
+		var before: int = _enemy.hp
+		AttackCommand.resolve(_state, _hero, _enemy, attack)
+		if _enemy.hp < before:
+			assert_string_contains(_state.log[-1].plain(), "Necrotic")
+			return
+	fail_test("žádný zásah")
+

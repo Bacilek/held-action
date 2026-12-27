@@ -8,6 +8,10 @@ extends Resource
 @export var die_size: int = 6
 @export var damage_bonus: int
 @export var damage_type: String
+## Druhé poškození jiného typu (Wight: nekrotické). 0 kostek = žádné.
+@export var extra_dice_count: int
+@export var extra_die_size: int
+@export var extra_damage_type: String
 @export var ranged: bool
 @export var finesse: bool
 ## Damage cantrip (Potent Cantrip: i při minutí polovina).

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="UnitStats" format=3]
+
+[ext_resource type="Script" path="res://core/attack_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/unit_stats.gd" id="2"]
+
+[sub_resource type="Resource" id="sword"]
+script = ExtResource("1")
+display_name = "Necrotic Sword"
+to_hit = 4
+die_size = 8
+damage_bonus = 2
+damage_type = "Slashing"
+extra_dice_count = 1
+extra_die_size = 8
+extra_damage_type = "Necrotic"
+
+[sub_resource type="Resource" id="bow"]
+script = ExtResource("1")
+display_name = "Necrotic Bow"
+to_hit = 4
+die_size = 8
+damage_bonus = 2
+damage_type = "Piercing"
+extra_dice_count = 1
+extra_die_size = 8
+extra_damage_type = "Necrotic"
+ranged = true
+normal_range_ft = 150
+long_range_ft = 600
+
+[resource]
+script = ExtResource("2")
+display_name = "Wight"
+max_hp = 82
+ac = 14
+initiative_bonus = 4
+initiative_group = "wight"
+dex_save = 2
+con_save = 3
+wis_save = 1
+attacks_per_action = 2
+immunities = PackedStringArray("Poison")
+resistances = PackedStringArray("Necrotic")
+attacks = Array[ExtResource("1")]([SubResource("sword"), SubResource("bow")])

@@ -45,3 +45,6 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Concentration nejde ukončit dobrovolně a nemá časový limit (souboj je kratší).
 - Shield se nabízí jen tehdy, když zásah odrazí (ne proti natural 20). Proti Magic Missile zatím nic (nepřátelé nekouzlí).
 
+## Wight (testovací mise)
+- Chybí Life Drain a Sunlight Sensitivity.
+

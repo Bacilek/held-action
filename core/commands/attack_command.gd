@@ -113,6 +113,13 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 			raw += value
 		sneak_text = "\nSneak Attack %dd6: %s" % [sneak_rolls.size(), " + ".join(sneak_rolls)]
 	var damage: int = target.modify_damage(raw, attack.damage_type)
+	var extra: int = 0
+	var extra_rolls: PackedStringArray = []
+	for i: int in attack.extra_dice_count * (2 if critical else 1):
+		var value: int = state.roll(attack.extra_die_size)
+		extra_rolls.append(str(value))
+		extra += value
+	extra = target.modify_damage(extra, attack.extra_damage_type)
 
 	var breakdown: String = "%dd%d: %s" % [dice, attack.die_size, " + ".join(rolls)]
 	if attack.damage_bonus != 0:
@@ -125,6 +132,10 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 			"vulnerable, x2" if damage > raw else "immune", raw, damage]
 	entry.add("CRITICAL HIT" if critical else "hit").add("\nDamage ")
 	entry.add_value(damage, breakdown).add(" " + attack.damage_type)
+	if not extra_rolls.is_empty():
+		entry.add(" + ").add_value(extra, "%dd%d: %s" % [extra_rolls.size(),
+			attack.extra_die_size, " + ".join(extra_rolls)]).add(" " + attack.extra_damage_type)
+		damage += extra
 	# Shield se nabízí jen když zásah opravdu odrazí.
 	if state.can_shield(target) and natural != 20 and natural + bonus < preview.target_ac + 5:
 		state.queue_shield(target, unit, damage, critical)

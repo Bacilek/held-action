@@ -1,7 +1,7 @@
 class_name TestMap
 extends RefCounted
 ## Zkušební mapa. Později ji nahradí data v data/.
-## . volné, # zeď, o nízká překážka, ~ těžký terén, H hrdina, E nepřítel
+## . volné, # zeď, o nízká překážka, ~ těžký terén, H hrdina, E Skeleton, W Wight
 
 const ROWS: Array[String] = [
 	"..............",
@@ -13,7 +13,7 @@ const ROWS: Array[String] = [
 	"....o.#....o..",
 	".H....###...E.",
 	".H....o.....E.",
-	"..............",
+	".........W..W.",
 ]
 const HEROES: Array[UnitStats] = [
 	preload("res://data/fighter.tres"),
@@ -22,6 +22,7 @@ const HEROES: Array[UnitStats] = [
 	preload("res://data/wizard.tres"),
 ]
 const SKELETON: UnitStats = preload("res://data/skeleton.tres")
+const WIGHT: UnitStats = preload("res://data/wight.tres")
 const HERO_TEAM: int = 0
 const ENEMY_TEAM: int = 1
 
@@ -32,6 +33,7 @@ static func create(rng_seed: int = 0) -> BattleState:
 	var heroes: int = 0
 	var next_id: int = 1
 	var skeletons: int = 0
+	var wights: int = 0
 	for y: int in ROWS.size():
 		for x: int in ROWS[y].length():
 			var cell := Vector2i(x, y)
@@ -51,6 +53,11 @@ static func create(rng_seed: int = 0) -> BattleState:
 					skeletons += 1
 					_add_unit(state, next_id, SKELETON, ENEMY_TEAM, cell,
 						"%s %d" % [SKELETON.display_name, skeletons])
+					next_id += 1
+				"W":
+					wights += 1
+					_add_unit(state, next_id, WIGHT, ENEMY_TEAM, cell,
+						"%s %d" % [WIGHT.display_name, wights])
 					next_id += 1
 	return state
 

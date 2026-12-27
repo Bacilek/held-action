@@ -154,7 +154,7 @@ func _ready() -> void:
 	_log_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	_log_panel.offset_left = -PANEL_WIDTH - 12.0
 	_log_panel.offset_right = -12.0
-	_log_panel.offset_top = 260.0
+	_log_panel.offset_top = 300.0
 	_log_panel.offset_bottom = -12.0
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#15161e")
