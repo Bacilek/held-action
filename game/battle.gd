@@ -5,6 +5,12 @@ extends Node3D
 const STEP_SECONDS: float = 0.22
 ## Pauza před každým krokem AI, ať jde sledovat, co dělá.
 const AI_DELAY: float = 0.6
+## Od začátku animace do doteku zbraně / vypuštění střely.
+const MELEE_CONTACT: float = 0.45
+const RELEASE: float = 0.4
+const FLIGHT_PER_CELL: float = 0.08
+## Výška, ve které letí střely.
+const CHEST := Vector3(0, 0.8, 0)
 const FADE_PER_SECOND: float = 5.0
 const NORMAL_COLOR := Color("#8fd47a")
 const DISADVANTAGE_COLOR := Color("#f0922e")
@@ -23,6 +29,8 @@ var _spell_index: int = -1
 ## Nepřátele hraje AI. `-- --manual` je nechá hráči (zkoušení pravidel).
 var _ai_enabled: bool = not OS.get_cmdline_user_args().has("--manual")
 var _ai_waiting: bool = false
+## Jak dlouho ještě dobíhá poslední útok; AI na to počká.
+var _impact_left: float = 0.0
 ## Už vybrané cíle šipek Magic Missile.
 var _picked: Array[Vector2i] = []
 ## Zdi, které jdou zprůhlednit: [MeshInstance3D, AABB].
@@ -83,6 +91,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_impact_left = maxf(_impact_left - delta, 0.0)
 	var mouse: Vector2 = get_viewport().get_mouse_position()
 	var on_map: bool = not _hud.is_over_ui(mouse)
 	var cell: Vector2i = _hovered_cell(mouse) if on_map else Vector2i(-1, -1)
@@ -458,7 +467,7 @@ func _schedule_ai() -> void:
 	if _ai_waiting or _busy or _state.is_paused() or not _ai_turn():
 		return
 	_ai_waiting = true
-	await get_tree().create_timer(AI_DELAY).timeout
+	await get_tree().create_timer(AI_DELAY + _impact_left).timeout
 	if get_tree().current_scene != self:
 		_ai_waiting = false
 		return
@@ -530,17 +539,78 @@ func _refresh() -> void:
 	_schedule_ai()
 
 
-## Animace útoků a kouzel, které se od posledního překreslení staly.
+## Animace útoků a kouzel, které se od posledního překreslení staly. Cíle ukážou
+## poškození (i pád) až ve chvíli dopadu.
 func _play_events() -> void:
-	for event: Dictionary in _state.events:
+	var events: Array[Dictionary] = _state.events
+	for i: int in events.size():
+		var event: Dictionary = events[i]
 		var actor := _unit_nodes[event["actor"]] as UnitView
-		if event["kind"] == "cast":
-			actor.cast(_to_world(event["cell"]))
-		else:
-			var target: Unit = _state.get_unit(event["target"])
-			actor.attack(_to_world(target.cell), event["ranged"])
-			(_unit_nodes[target.id] as UnitView).face(actor.position)
-	_state.events.clear()
+		if event["kind"] == "attack":
+			_play_attack(actor, event)
+			continue
+		# Spell s hodem na zásah má vlastní událost útoku.
+		if i + 1 < events.size() and events[i + 1]["kind"] == "attack":
+			continue
+		_play_cast(actor, event)
+	events.clear()
+
+
+func _play_attack(actor: UnitView, event: Dictionary) -> void:
+	var unit: Unit = _state.get_unit(event["target"])
+	var target := _unit_nodes[unit.id] as UnitView
+	var from: Vector3 = actor.position + CHEST
+	var to: Vector3 = _to_world(unit.cell) + CHEST
+	actor.attack(to - CHEST, event["ranged"])
+	target.face(actor.position)
+	var impact: float = MELEE_CONTACT
+	var color: Color = Effects.color_of(event["damage_type"])
+	if event["ranged"]:
+		var flight: float = 0.15 + FLIGHT_PER_CELL * from.distance_to(to)
+		# Zbraně střílí šípy bez ohledu na druh poškození.
+		var end: Vector3 = to if event["hit"] else to + Vector3(0.35, 0.45, 0.35)
+		Effects.projectile(self, from, end, color, RELEASE, flight)
+		impact = RELEASE + flight
+		if event["hit"] and color != Effects.ARROW_COLOR:
+			Effects.burst(self, to, color, 0.55, impact)
+	_show_result(target, unit, impact, not event["hit"])
+
+
+func _play_cast(actor: UnitView, event: Dictionary) -> void:
+	var centre: Vector3 = _to_world(event["cell"]) + CHEST
+	actor.cast(centre - CHEST)
+	var from: Vector3 = actor.position + CHEST
+	var color: Color = Effects.color_of(event["damage_type"])
+	var impact: float = RELEASE
+	if event["spell_kind"] == SpellData.Kind.AREA_SAVE:
+		impact += 0.35
+		Effects.projectile(self, from, centre, color, RELEASE, 0.35)
+		Effects.burst(self, centre, color, 2.2, impact)
+	for unit: Unit in _state.units.values():
+		var view := _unit_nodes[unit.id] as UnitView
+		if unit.hp == view.shown_hp():
+			continue
+		var at: float = impact
+		if event["spell_kind"] != SpellData.Kind.AREA_SAVE and view != actor:
+			var tint: Color = Effects.HEAL_COLOR if unit.hp > view.shown_hp() else color
+			var flight: float = 0.15 + FLIGHT_PER_CELL * from.distance_to(view.position)
+			Effects.projectile(self, from, view.position + CHEST, tint, RELEASE, flight)
+			at = RELEASE + flight
+			Effects.burst(self, view.position + CHEST, tint, 0.5, at)
+		_show_result(view, unit, at, false)
+
+
+func _show_result(view: UnitView, unit: Unit, impact: float, missed: bool) -> void:
+	var change: int = unit.hp - view.shown_hp()
+	var at: Vector3 = view.position + Vector3(0, 2.25, 0)
+	if change < 0:
+		Effects.float_text(self, at, str(change), Effects.DAMAGE_COLOR, impact)
+	elif change > 0:
+		Effects.float_text(self, at, "+%d" % change, Effects.HEAL_COLOR, impact)
+	elif missed:
+		Effects.float_text(self, at, "miss", Effects.MISS_COLOR, impact)
+	view.hold(impact)
+	_impact_left = maxf(_impact_left, impact)
 
 
 func _clear_highlights() -> void:

@@ -32,7 +32,7 @@ func _run() -> void:
 	_battle._cursor.visible = false
 	_battle._hud.visible = false
 
-	var cells: Dictionary = {"Fighter": Vector2i(7, 8), "Wizard": Vector2i(8, 7),
+	var cells: Dictionary = {"Fighter": Vector2i(7, 8), "Wizard": Vector2i(7, 9),
 		"Skeleton 2": Vector2i(10, 8), "Skeleton 3": Vector2i(10, 7), "Wight 1": Vector2i(12, 7)}
 	for unit: Unit in _battle._state.units.values():
 		if not cells.has(unit.display_name):

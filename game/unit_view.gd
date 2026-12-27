@@ -31,6 +31,9 @@ var _held: Dictionary = {}
 var _hp: int = 0
 var _down: bool = false
 var _dead: bool = false
+## Kolik sekund ještě zbývá, než doletí útok; do té doby figurka ukazuje starý stav.
+var _hold: float = 0.0
+var _pending: Array = []
 
 
 func setup(unit: Unit) -> void:
@@ -76,22 +79,51 @@ func setup(unit: Unit) -> void:
 			_player.seek(fposmod(unit.id * 0.37, 1.0), true)
 
 
+## Změnu stavu ukáže až za `seconds`, kdy útok dopadne.
+func hold(seconds: float) -> void:
+	_hold = maxf(_hold, seconds)
+
+
+func shown_hp() -> int:
+	return _hp
+
+
+func _process(delta: float) -> void:
+	if _hold <= 0.0:
+		return
+	_hold -= delta
+	if _hold <= 0.0 and not _pending.is_empty():
+		_apply(_pending)
+		_pending = []
+
+
 ## Srovná figurku se stavem: zásah, pád, smrt, vstávání.
 func sync(unit: Unit) -> void:
-	label.text = "%s\n%d/%d" % [unit.display_name, unit.hp, unit.max_hp]
-	var lying: bool = unit.is_down() or unit.prone
-	if unit.dead and not _dead:
+	var now: Array = [unit.display_name, unit.hp, unit.max_hp, unit.is_down() or unit.prone,
+		unit.dead]
+	if _hold > 0.0:
+		_pending = now
+	else:
+		_apply(now)
+
+
+func _apply(state: Array) -> void:
+	var hp: int = state[1]
+	var lying: bool = state[3]
+	var dead: bool = state[4]
+	label.text = "%s\n%d/%d" % [state[0], hp, state[2]]
+	if dead and not _dead:
 		_play("Death_A")
 		_hide_later()
 	elif lying and not _down:
 		_play("Death_A")
 	elif not lying and _down:
 		_play("Lie_StandUp", "Idle")
-	elif unit.hp < _hp and not lying:
-		_play("Hit_A", "Idle", 0.35)
-	_hp = unit.hp
+	elif hp < _hp and not lying:
+		_play("Hit_A", "Idle")
+	_hp = hp
 	_down = lying
-	_dead = unit.dead
+	_dead = dead
 
 
 func face(target: Vector3) -> void:
@@ -121,11 +153,9 @@ func cast(target: Vector3) -> void:
 	_play("Spellcast_Shoot", "Idle")
 
 
-func _play(anim: String, then: String = "", delay: float = 0.0) -> void:
+func _play(anim: String, then: String = "") -> void:
 	if _player == null or not _player.has_animation(anim):
 		return
-	if delay > 0.0:
-		await get_tree().create_timer(delay).timeout
 	_player.play(anim, 0.15)
 	_player.clear_queue()
 	if not then.is_empty():

@@ -13,11 +13,12 @@ CAPS = [
     ("c1", 0.0, HIT1, "same fight,<br><span class='gold'>new look</span>"),
     ("c2", HIT1, WIGHT, "skeletons now<br><span class='red'>fall apart</span>"),
     ("c3", WIGHT, SPELL, "the <span class='green'>Wight</span><br>hits back"),
-    ("c4", SPELL, DUR, "my tactics game,<br><span class='gold'>work in progress</span>"),
+    ("c4", SPELL, 8.4, "Wizard throws<br><span class='gold'>Fire Bolt</span>"),
+    ("c5", 8.4, DUR, "work in<br><span class='gold'>progress</span>"),
 ]
 SFX = [("whoosh-short", 0.0, 0.6, 0.7), ("impact-bass-1", HIT1 + 0.25, 0.9, 1.0),
        ("impact-bass-2", HIT2 + 0.25, 1.1, 1.0), ("whoosh-short", WIGHT, 0.6, 0.7),
-       ("impact-bass-2", BITE + 0.25, 1.1, 0.9), ("impact-bass-1", SPELL + 0.3, 0.9, 1.0),
+       ("impact-bass-2", BITE + 0.25, 1.1, 0.9), ("impact-bass-2", SPELL + 0.95, 0.5, 1.0),
        ("pop", SPELL, 0.5, 0.9)]
 
 text = "".join(

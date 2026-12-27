@@ -39,8 +39,9 @@ func validate(state: BattleState) -> String:
 
 func step(state: BattleState) -> bool:
 	var caster: Unit = state.get_unit(unit_id)
-	state.events.append({"actor": caster.id, "kind": "cast", "cell": cells[0]})
 	var spell: SpellData = caster.spells[spell_index]
+	state.events.append({"actor": caster.id, "kind": "cast", "cell": cells[0],
+		"spell_kind": spell.kind, "damage_type": spell.damage_type})
 	var slot: int = SpellRules.slot_for(caster, spell)
 	if spell.bonus_action:
 		caster.bonus_action_available = false

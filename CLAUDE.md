@@ -82,6 +82,8 @@ Poslední aktualizace: 2026-12-26.
 
 - Reel 06 (návrh, 9,5 s): `marketing/reel_06/`, stejná bitka před a po zapojení KayKit, čeká na posouzení. Je novější než reel 05 (ten už jako otázka „A or B“ tolik nedává smysl).
 
+- Střely, záblesky a plovoucí čísla (`game/effects.gd`). Cíl reaguje a padá až při dopadu: pravidla hlásí `BattleState.events`, figurka drží starý stav (`UnitView.hold`). Autor neodehrál.
+
 **Rozhodnuto**
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
 - Autor povolil stahovat z netu, co je potřeba (assety vždy zapsat do `ASSETS.md`, ověřit licenci).

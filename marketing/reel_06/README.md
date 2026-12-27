@@ -5,4 +5,4 @@
 3. `ffmpeg -framerate 30 -i frames/<v>/%04d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p -g 15 assets/<v>.mp4`, hudba jako u reelu 02 (`-ss 45`, 9,5 s), zvuky do `assets/sfx/`.
 4. `python build.py`, `check`, `render`.
 
-Verze „new“ je commit d4de478. Časy akcí jsou v `record.gd` pevné, ať obě poloviny běží stejně.
+Verze „new“ potřebuje střely a zásahy (commit po d4de478). Časy akcí jsou v `record.gd` pevné, ať obě poloviny běží stejně.

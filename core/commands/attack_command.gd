@@ -47,8 +47,9 @@ func step(state: BattleState) -> bool:
 ## Hod na zásah a poškození. Používá ho Attack i reakce.
 static func resolve(state: BattleState, unit: Unit, target: Unit, attack: AttackData,
 		label: String = "") -> bool:
-	state.events.append({"actor": unit.id, "target": target.id, "kind": "attack",
-		"ranged": attack.ranged})
+	var event: Dictionary = {"actor": unit.id, "target": target.id, "kind": "attack",
+		"ranged": attack.ranged, "damage_type": attack.damage_type, "hit": false}
+	state.events.append(event)
 	var preview: AttackRules.Preview = AttackRules.preview(state, unit, target, attack)
 
 	# Jednorázové efekty se spotřebují hodem.
@@ -91,6 +92,7 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 			_potent_cantrip(state, unit, target, attack)
 		return false
 
+	event["hit"] = true
 	var critical: bool = natural >= unit.crit_min or preview.auto_crit
 	var dice: int = attack.dice_count * (2 if critical else 1)
 	var rolls: PackedStringArray = []
