@@ -35,3 +35,4 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 | ai (Skeletoni hrají sami, Wizard padne) | 04 (odmítnut) | Milník 7 |
 | srovnání vzhledu A/B (`tools/godot_preview/compare.gd`) | 05 | 2026-12-27 |
 | před a po: Fighter vs. 2 Skeletoni a Wight | 06 | 0dfc4e5 (válečky), po d4de478 (KayKit se střelami) |
+| před a po: stejná bitka se světlem a mlhou | 07 | 2fad002 (bez tmy), po commitu se světlem |

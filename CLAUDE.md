@@ -80,6 +80,8 @@ Poslední aktualizace: 2026-12-26.
 
 - KayKit schválen a zapojen do hry (2026-12-27): animované postavy, dungeon dlaždice. Další druhy tvorů (slime, wolf, ogre) budou, plán v `docs/ART.md`. Autor neodehrál.
 
+- Reel 07 (návrh, 9,5 s): `marketing/reel_07/`, stejná bitka bez a se světlem a mlhou, čeká na posouzení.
+
 - Reel 06 (návrh, 9,5 s): `marketing/reel_06/`, stejná bitka před a po zapojení KayKit, čeká na posouzení. Je novější než reel 05 (ten už jako otázka „A or B“ tolik nedává smysl).
 
 - Střely, záblesky a plovoucí čísla (`game/effects.gd`). Cíl reaguje a padá až při dopadu: pravidla hlásí `BattleState.events`, figurka drží starý stav (`UnitView.hold`). Autor neodehrál.
