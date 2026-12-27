@@ -10,4 +10,4 @@ Zatím žádné herní assety. Pravidla jsou v `docs/ART.md`.
 | „Chiptune Heist Music“ | Bertsz, https://freesound.org/people/Bertsz/sounds/545454 | CC0 | hudba v reelu 02 (v repu není) |
 
 ## Zkoušené, zatím ne v repu ani ve hře
-- KayKit Character Pack: Adventurers 1.0 a Skeletons 1.0, Kay Lousberg, CC0 (licence v souborech). https://github.com/KayKit-Game-Assets
+- KayKit Dungeon Remastered 1.0, Halloween Bits 1.0, Character Pack: Adventurers 1.0 a Skeletons 1.0, Kay Lousberg, CC0 (licence v souborech). https://github.com/KayKit-Game-Assets
