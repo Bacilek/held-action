@@ -58,6 +58,7 @@ var _motion: Tween
 var _hit_from: Vector3
 ## Vyklonění zpoza rohu (posun modelu i při útoku).
 var _lean: Vector3
+var _captive: bool = false
 
 
 func setup(unit: Unit) -> void:
@@ -96,9 +97,13 @@ func setup(unit: Unit) -> void:
 	odds = _add_label(2.35, 0.006, 48)
 	odds.no_depth_test = true
 	odds.outline_size = 14
+	_captive = unit.captive
 	if _dead:
 		_become_corpse()
 		_play("Lie_Idle")
+	elif _captive and _player != null and _player.has_animation("Sit_Floor_Idle"):
+		_player.get_animation("Sit_Floor_Idle").loop_mode = Animation.LOOP_LINEAR
+		_play("Sit_Floor_Idle")
 	elif _down or unit.prone:
 		_play("Lie_Idle")
 	else:
@@ -106,6 +111,13 @@ func setup(unit: Unit) -> void:
 		# Ať se všichni nehýbou stejně.
 		if _player != null:
 			_player.seek(fposmod(unit.id * 0.37, 1.0), true)
+
+
+## Řádek nad jménem: co je s postavou zvláštního.
+static func _tag(unit: Unit) -> String:
+	if unit.captive:
+		return "captive\n"
+	return "" if unit.aware else "unaware\n"
 
 
 ## Změnu stavu ukáže až za `seconds`, kdy útok dopadne.
@@ -131,7 +143,7 @@ func _process(delta: float) -> void:
 ## Srovná figurku se stavem: zásah, pád, smrt, vstávání.
 func sync(unit: Unit) -> void:
 	var now: Array = [unit.display_name, unit.hp, unit.max_hp, unit.is_down() or unit.prone,
-		unit.dead]
+		unit.dead, _tag(unit), unit.captive]
 	if _hold > 0.0:
 		_pending = now
 	else:
@@ -142,7 +154,10 @@ func _apply(state: Array) -> void:
 	var hp: int = state[1]
 	var lying: bool = state[3]
 	var dead: bool = state[4]
-	label.text = "%s\n%d/%d" % [state[0], hp, state[2]]
+	label.text = "%s%s\n%d/%d" % [state[5], state[0], hp, state[2]]
+	if _captive and not state[6]:
+		_play(_idle())
+	_captive = state[6]
 	if dead and not _dead:
 		if not _down:
 			_flinch(1.6)
@@ -243,7 +258,7 @@ func is_down() -> bool:
 
 ## Stav po jednom konkrétním útoku, uprostřed pohybu.
 func sync_hit(unit: Unit, hp: int, down: bool, dead: bool) -> void:
-	var now: Array = [unit.display_name, hp, unit.max_hp, down, dead]
+	var now: Array = [unit.display_name, hp, unit.max_hp, down, dead, _tag(unit), unit.captive]
 	if _hold > 0.0:
 		_pending = now
 	else:

@@ -6,6 +6,8 @@ extends CanvasLayer
 signal dash_pressed
 signal dodge_pressed
 signal stand_up_pressed
+signal free_pressed
+signal briefing_closed
 signal end_turn_pressed
 signal attack_selected(index: int)
 signal restart_pressed
@@ -32,6 +34,7 @@ const GENERAL: Dictionary = {
 	"disengage": ["V", "Disengage (action)\nYour movement doesn't provoke opportunity attacks this turn."],
 	"ready": ["C", "Ready (action)\nWatch a 3x3 area and attack with your reaction when an enemy enters it."],
 	"stand_up": ["T", "Stand up\nCosts half your Speed. Only while Prone."],
+	"free": ["U", "Free a captive (action)\nStand next to them. Clicking the captive does the same."],
 }
 const MASTERY_TEXT: Dictionary = {
 	"sap": "Sap: the target has disadvantage on its next attack.",
@@ -40,7 +43,7 @@ const MASTERY_TEXT: Dictionary = {
 	"push": "Push: the target is pushed 10 ft away.",
 }
 const SLOT_SIZE: float = 54.0
-const HELP: String = "LMB move / attack, Q/E or middle drag to rotate, mouse wheel zoom"
+const HELP: String = "LMB move / attack, WASD pan, Tab centre, Q/E rotate, wheel zoom, R R restart"
 const PANEL_WIDTH: float = 320.0
 
 var _status := Label.new()
@@ -67,6 +70,15 @@ var _prompt := PanelContainer.new()
 var _prompt_label := Label.new()
 var _tooltip := PanelContainer.new()
 var _tooltip_text := Label.new()
+var _objective := PanelContainer.new()
+var _objective_text := RichTextLabel.new()
+var _outcome := PanelContainer.new()
+var _outcome_title := Label.new()
+var _outcome_text := Label.new()
+var _briefing := PanelContainer.new()
+var _briefing_text := Label.new()
+## Šipky k cílům mimo obraz.
+var _pointers: Array[Label] = []
 
 
 func _ready() -> void:
@@ -100,7 +112,8 @@ func _ready() -> void:
 	_general = _panel("General", GENERAL.size())
 	_turn = _panel("Turn", 1)
 	var signals: Dictionary = {"dash": dash_pressed, "dodge": dodge_pressed,
-		"disengage": disengage_pressed, "ready": ready_pressed, "stand_up": stand_up_pressed}
+		"disengage": disengage_pressed, "ready": ready_pressed, "stand_up": stand_up_pressed,
+		"free": free_pressed}
 	for action: String in GENERAL:
 		var button: Button = _icon_button(action, GENERAL[action][0], GENERAL[action][1])
 		button.pressed.connect((signals[action] as Signal).emit)
@@ -177,14 +190,69 @@ func _ready() -> void:
 	_log.add_theme_font_size_override("normal_font_size", 14)
 	column.add_child(_log)
 
+	_objective.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_objective.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_objective.offset_left = -PANEL_WIDTH / 2.0
+	_objective.offset_right = -PANEL_WIDTH / 2.0
+	_objective.offset_top = 12.0
+	_objective.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objective.add_theme_stylebox_override("panel", style)
+	_objective.visible = false
+	_objective_text.bbcode_enabled = true
+	_objective_text.fit_content = true
+	_objective_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_objective_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_objective.add_child(_objective_text)
+	add_child(_objective)
+
+	_outcome.set_anchors_preset(Control.PRESET_CENTER)
+	_outcome.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_outcome.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_outcome.add_theme_stylebox_override("panel", style)
+	_outcome.visible = false
+	var result := VBoxContainer.new()
+	result.alignment = BoxContainer.ALIGNMENT_CENTER
+	_outcome.add_child(result)
+	_outcome_title.add_theme_font_size_override("font_size", 40)
+	_outcome_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_outcome_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result.add_child(_outcome_title)
+	result.add_child(_outcome_text)
+	var again := Button.new()
+	again.text = "Play again (R)"
+	again.focus_mode = Control.FOCUS_NONE
+	again.pressed.connect(restart_pressed.emit)
+	result.add_child(again)
+	add_child(_outcome)
+
+	_briefing.set_anchors_preset(Control.PRESET_CENTER)
+	_briefing.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_briefing.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_briefing.add_theme_stylebox_override("panel", style)
+	_briefing.visible = false
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 12)
+	_briefing.add_child(page)
+	# Úzké okno, ať nezasahuje do logu.
+	_briefing_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_briefing_text.custom_minimum_size.x = 540.0
+	page.add_child(_briefing_text)
+	var start := Button.new()
+	start.text = "Start (Enter)"
+	start.focus_mode = Control.FOCUS_NONE
+	start.pressed.connect(briefing_closed.emit)
+	page.add_child(start)
+	add_child(_briefing)
+
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tooltip.visible = false
 	_tooltip.add_child(_tooltip_text)
 	add_child(_tooltip)
 
 
+## `unknown` jsou id nepřátel, které hráč ještě neviděl.
 func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
-		locked: bool = false) -> void:
+		locked: bool = false, unknown: Array[int] = []) -> void:
 	var unit: Unit = state.current_unit()
 	var active: bool = state.check_actor(unit.id).is_empty() and not locked
 	_status.text = "Round %d, turn: %s\nHP %d/%d   AC %d\nMovement %d ft (Speed %d ft)\nAction: %s\nBonus action: %s\nReaction: %s" % [
@@ -192,6 +260,8 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
 		unit.movement_left * 5, unit.current_speed() * 5, _mark(unit.action_available),
 		_mark(unit.bonus_action_available), _mark(unit.reaction_available)]
 	_status.text += _resources(unit)
+	if unit.id in unknown:
+		_status.text = "Round %d, enemy turn" % state.round_number
 	# Režimy reakcí v tahu počítače nedávají smysl.
 	_mode_row.visible = not locked
 	var winner: int = state.winner()
@@ -233,6 +303,14 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
 	_show_abilities(unit, active)
 	_abilities.get_parent().get_parent().visible = unit.spells.is_empty()
 	_spell_panel.visible = not unit.spells.is_empty()
+	_general_buttons["free"].visible = state.mission != null
+	_general_buttons["free"].disabled = not active or not _can_free(state, unit)
+	if unit.id in unknown:
+		_attacks.get_parent().get_parent().visible = false
+		_abilities.get_parent().get_parent().visible = false
+		_spell_panel.visible = false
+	else:
+		_attacks.get_parent().get_parent().visible = true
 	_end_turn.disabled = winner >= 0 or state.is_paused() or locked
 	_restart.visible = winner >= 0
 	_end_turn.visible = winner < 0
@@ -247,8 +325,12 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
 	var lines: PackedStringArray = ["Initiative"]
 	for unit_id: int in state.turn_order:
 		var other: Unit = state.get_unit(unit_id)
+		if unit_id in unknown:
+			continue
 		var health: String = "%d/%d" % [other.hp, other.max_hp]
-		if other.dead:
+		if other.captive and not other.dead:
+			health = "captive"
+		elif other.dead:
 			health = "dead"
 		elif other.is_down():
 			health = "stable" if other.stable else "down"
@@ -261,9 +343,71 @@ func show_state(state: BattleState, attack_index: int, spell_index: int = -1,
 	_order.text = "\n".join(lines)
 
 
+static func _can_free(state: BattleState, unit: Unit) -> bool:
+	for other: Unit in state.units.values():
+		if other.captive and FreeCommand.new(unit.id, other.id).validate(state).is_empty():
+			return true
+	return false
+
+
+## Cíl mise nahoře uprostřed. Prázdný text panel schová.
+func show_objective(text: String) -> void:
+	_objective.visible = not text.is_empty()
+	if _objective_text.text != text:
+		_objective_text.text = text
+		_objective.reset_size()
+
+
+## Zadání mise. Prázdný text ho zavře.
+func show_briefing(text: String) -> void:
+	_briefing.visible = not text.is_empty()
+	_briefing_text.text = text
+
+
+## Cíle mimo obraz: [[pozice na obrazovce, popisek]]. Šipka sedí na okraji volné plochy.
+func show_pointers(targets: Array) -> void:
+	# Plocha, kde nepřekáží žádný panel.
+	var free := Rect2(280, 180, 620, 340)
+	var used: int = 0
+	for target: Array in targets:
+		var at: Vector2 = target[0]
+		# Kde je cíl vidět (mimo panely), šipka netřeba.
+		if (Rect2(20, 160, 1240, 400).has_point(at)
+				and not _log_panel.get_global_rect().has_point(at)) or _prompt.visible or _briefing.visible \
+				or _outcome.visible:
+			continue
+		if used == _pointers.size():
+			var made := Label.new()
+			made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			made.add_theme_color_override("font_color", Color("#e8c15a"))
+			made.add_theme_color_override("font_outline_color", Color.BLACK)
+			made.add_theme_constant_override("outline_size", 8)
+			made.add_theme_font_size_override("font_size", 20)
+			add_child(made)
+			_pointers.append(made)
+		var label: Label = _pointers[used]
+		var away: Vector2 = at - free.get_center()
+		var arrow: String = ("→ " if away.x > 0 else "← ") if absf(away.x) > absf(away.y) \
+			else ("↓ " if away.y > 0 else "↑ ")
+		label.text = arrow + str(target[1])
+		label.position = at.clamp(free.position, free.end) + Vector2(-50, used * 26)
+		label.visible = true
+		used += 1
+	for i: int in range(used, _pointers.size()):
+		_pointers[i].visible = false
+
+
+## Konec mise přes střed obrazovky.
+func show_outcome(title: String, reason: String, color: Color) -> void:
+	_outcome.visible = not title.is_empty()
+	_outcome_title.text = title
+	_outcome_title.add_theme_color_override("font_color", color)
+	_outcome_text.text = reason
+
+
 ## Je kurzor nad HUD? Pak se pod ním neukazuje nic z mapy.
 func is_over_ui(at: Vector2) -> bool:
-	for control: Control in [_log_panel, _bar, _mode_row, _prompt]:
+	for control: Control in [_log_panel, _bar, _mode_row, _prompt, _outcome, _briefing]:
 		if control.visible and control.get_global_rect().has_point(at):
 			return true
 	return false
@@ -288,6 +432,9 @@ func show_hint(text: String) -> void:
 func show_prompt(text: String) -> void:
 	_prompt.visible = not text.is_empty()
 	_prompt_label.text = text
+	# Pod cílem mise, ať se nepřekrývají.
+	_prompt.offset_top = 24.0 if not _objective.visible \
+		else _objective.offset_top + _objective.get_combined_minimum_size().y + 8.0
 	_prompt.reset_size()
 
 

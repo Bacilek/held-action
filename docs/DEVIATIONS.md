@@ -49,6 +49,15 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 ## Wight (testovací mise)
 - Chybí Life Drain a Sunlight Sensitivity.
 
+## Mise
+- Osvobození zajatce je akce Utilize; osvobozený má hned všechnu výbavu a spell sloty, jen méně HP.
+- Stabilizovaný hrdina v bezvědomí nebrání výhře (parta ho vynese).
+- Nezalarmovaný nepřítel nehází na Perception a všimne si hrdiny jen do 6 polí (světlo nebo darkvision, line of sight); SRD takový limit nemá.
+- Jakýkoli útok nebo škodící kouzlo na nezalarmovaného ho zburcuje i se skupinou, i když mine.
+- Mise se vyhraje i bez východu, když jsou zajatci volní a žádný nepřítel nežije. Surprise (disadvantage na iniciativu) se neřeší. Hluk neupozorňuje.
+- Zalarmovaný zná polohu hrdinů, i když je zrovna nevidí.
+- Zajatci nepřátele nezajímají, plošná kouzla hráče je ale zasáhnou.
+
 ## Světlo a vidění
 - Poloměry světel a darkvision zkrácené ft / 10 jako dostřel. Campfire SRD nedefinuje, svítí jako torch.
 - Světla jsou pevná, nejdou zhasnout, nosit ani zapálit. Hooded Lantern nejde přiklopit.

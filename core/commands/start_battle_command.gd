@@ -32,6 +32,9 @@ func step(state: BattleState) -> bool:
 		state.turn_order.append(unit.id)
 	state.round_number = 1
 	state.turn_index = 0
+	# Zajatec první tah nedostane.
+	while state.current_unit().captive:
+		state.turn_index += 1
 	state.current_unit().start_turn()
 	return true
 

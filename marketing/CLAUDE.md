@@ -20,6 +20,7 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 - Reel musí mít vysvětlení (co divák vidí a proč ho to má zajímat), dynamiku (střihy po 1–2 s, pohyb v každém záběru) a slyšitelnou hudbu i zvuky. Reel 04 (statická mapa, čtyři krátké nápisy) autor odmítl jako „o ničem“.
 
 ## Pravidla výroby
+- Hra teď spouští misi. Starší `record.gd` (reely 01–07) počítají se zkušební místností: přidej za cestu výstupu `--test-room`.
 - Nahrávací skript volá `RenderingServer.force_draw(false)` místo čekání na `frame_post_draw`: s uspaným displejem se jinak nahrávání zasekne.
 - Scéna je skript (`record.gd`) s pevnými pozicemi, seedem a kamerou, ať jde kdykoliv zopakovat.
 - Starou verzi natoč z gitu přes `git worktree` v `marketing/.work/` (postup v `reel_02/README.md`). U každé scény si drž commit, ze kterého je.

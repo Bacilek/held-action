@@ -60,25 +60,25 @@ static func create(rng_seed: int = 0) -> BattleState:
 				"o":
 					grid.add_low(cell)
 				"H":
-					_add_unit(state, next_id, HEROES[heroes], HERO_TEAM, cell,
+					add_unit(state, next_id, HEROES[heroes], HERO_TEAM, cell,
 						HEROES[heroes].display_name)
 					heroes += 1
 					next_id += 1
 				"E":
 					skeletons += 1
-					_add_unit(state, next_id, SKELETON, ENEMY_TEAM, cell,
+					add_unit(state, next_id, SKELETON, ENEMY_TEAM, cell,
 						"%s %d" % [SKELETON.display_name, skeletons])
 					next_id += 1
 				"W":
 					wights += 1
-					_add_unit(state, next_id, WIGHT, ENEMY_TEAM, cell,
+					add_unit(state, next_id, WIGHT, ENEMY_TEAM, cell,
 						"%s %d" % [WIGHT.display_name, wights])
 					next_id += 1
 	return state
 
 
-static func _add_unit(state: BattleState, id: int, stats: UnitStats, team: int, cell: Vector2i,
-		unit_name: String) -> void:
+static func add_unit(state: BattleState, id: int, stats: UnitStats, team: int, cell: Vector2i,
+		unit_name: String) -> Unit:
 	var unit := Unit.new(id, unit_name, team, cell, stats.speed)
 	unit.apply_stats(stats)
 	if team == ENEMY_TEAM:
@@ -86,3 +86,4 @@ static func _add_unit(state: BattleState, id: int, stats: UnitStats, team: int, 
 		for type: Reaction.Type in unit.reaction_modes:
 			unit.reaction_modes[type] = Reaction.Mode.AUTO
 	state.add_unit(unit)
+	return unit

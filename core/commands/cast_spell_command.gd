@@ -66,6 +66,7 @@ func step(state: BattleState) -> bool:
 		SpellData.Kind.SAVE:
 			state.note(title)
 			var target: Unit = state.unit_at(cells[0])
+			state.alert(target)
 			if not state.dex_save(target, caster.spell_dc, 0):
 				_hurt(state, target, spell, spell.dice_count)
 		SpellData.Kind.DARTS:
@@ -110,6 +111,7 @@ func step(state: BattleState) -> bool:
 static func _hurt(state: BattleState, target: Unit, spell: SpellData, dice: int) -> void:
 	if target.dead:
 		return
+	state.alert(target)
 	var rolls: PackedStringArray = []
 	var raw: int = spell.damage_bonus
 	for i: int in dice:
@@ -136,6 +138,7 @@ func _explode(state: BattleState, caster: Unit, spell: SpellData, dice: int) -> 
 	var breakdown: String = "%dd%d: %s" % [dice, spell.die_size, " + ".join(rolls)]
 	state.note("Explosion: ").add_value(total, breakdown).add(" " + spell.damage_type)
 	for target: Unit in SpellRules.units_in_area(state, spell, cells[0]):
+		state.alert(target)
 		var cover: LineOfSight.Cover = LineOfSight.check(state.grid, cells[0], target.cell,
 			false).cover
 		var saved: bool = state.dex_save(target, caster.spell_dc, LineOfSight.AC_BONUS[cover])

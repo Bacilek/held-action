@@ -40,6 +40,8 @@ static func check_target(state: BattleState, caster: Unit, spell: SpellData,
 	if LineOfSight.check(state.grid, caster.cell, cell).cover == LineOfSight.Cover.TOTAL:
 		return "No line of sight."
 	var target: Unit = state.unit_at(cell)
+	if target != null and target.captive:
+		return "Free them first."
 	# Tyhle spelly podle SRD míří na to, co sesilatel vidí.
 	if spell.kind in [SpellData.Kind.SAVE, SpellData.Kind.DARTS, SpellData.Kind.HEAL,
 			SpellData.Kind.TELEPORT] and not Vision.can_see(state.grid, caster, cell):

@@ -91,6 +91,10 @@ Poslední aktualizace: 2026-12-26.
 - Světlo a vidění (2026-12-27): `core/vision.gd`, zdroje světla na testovací mapě (louče, ohniště, lucerna), darkvision, unseen attacker/target, spelly „that you can see“, fog of war pro hrdiny (`game/fog_view.gd`, `-- --nofog` ji vypne). AI útočí jen na viděné. Opportunity attack se přehrává před opuštěním pole. Zpoza rohu se vyklání figurka, čára je rovná. 128 testů. Autor neodehrál.
 - Simulace po přidání tmy (30 soubojů, bez spellů): hrdinové vyhrají 67 % (dřív 80 %).
 
+- Mise 1 (záchrana, 2026-12-27): plán a stav v `docs/MISSION_01.md`. Hra spouští misi, `-- --test-room` starou místnost. Fighter a Rogue osvobozují Cleric (do kola 14) a Wizarda (do kola 10) a vedou všechny k východu. 8 Skeletonů a Wight, nezalarmovaní (všimnou si do 6 polí). Kamera jde za postavou, WASD posouvá, Tab vrací, R R restart. Po nezávislé kontrole opraveno 8 nálezů. Simulace 72 %. Autor neodehrál.
+
+- Mise 1 „The Cells Below“ (2026-12-27, `docs/MISSION_01.md`): záchrana, Fighter a Rogue osvobozují Wizarda (do kola 10) a Cleric (do kola 14), nepřátelé nevědí o hrdinech, dokud je nezpozorují. Spouští se jako výchozí, testovací místnost `-- --test-room`. 144 testů, simulace 68 %. Autor neodehrál. Autor schválil agentní cyklus implementace a kontroly.
+
 **Rozhodnuto**
 - Animace mají být dynamické, ne „robotické a generické“ (2026-12-27). Kamera se netřese.
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
@@ -124,7 +128,7 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-0. Autor posoudí světlo a mlhu; návrhy dalšího kroku: zvuk ve hře, větší mapa s cílem mise, zapalování a nošení světla.
+0. Autor odehraje misi 1 a posoudí obtížnost, čitelnost tmy a ovládání; potom zvuk ve hře.
 1. Autor odehraje hru s novou grafikou a milníky 5–7, posoudí reel 06.
 2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
 3. Milník 8 pokračuje: efekty kouzel a projektily, zvuk ve hře, ladění zdí a světla, UI (stavový text se překrývá s jmenovkami).

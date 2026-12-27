@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MissionData" format=3]
+
+[ext_resource type="Script" path="res://game/mission_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "The Cells Below"
+briefing = "Free the Wizard and the Cleric before the ritual, then bring everyone back to the exit."
+rows = PackedStringArray("......#........#......", "..Z...#...E....#...C..", "...E..#....E...#E..W..", "...o..#........#......", "##..####..##..###..###", "..E................E..", ".o.......#~~#.......o.", "###.###..#~~#..###.###", "....#.E.......E..#....", "..o.#............#.o..", "####.#####.######.####", "#########...##########", "#########...##########", "########.FXR##########", "########.XXX##########")
+rooms = Array[Rect2i]([Rect2i(5, 8, 12, 2), Rect2i(0, 5, 9, 2), Rect2i(13, 5, 9, 2), Rect2i(0, 0, 6, 5), Rect2i(7, 0, 8, 5), Rect2i(16, 0, 6, 5)])
+lights = Array[Vector3i]([Vector3i(9, 11, 0), Vector3i(12, 8, 1), Vector3i(4, 1, 0), Vector3i(8, 1, 0), Vector3i(13, 1, 0), Vector3i(17, 0, 2), Vector3i(0, 5, 0), Vector3i(5, 5, 0), Vector3i(16, 5, 0), Vector3i(21, 5, 0), Vector3i(4, 8, 0), Vector3i(17, 8, 0)])
+cleric_deadline = 14
+wizard_deadline = 10
+captive_health = 0.5

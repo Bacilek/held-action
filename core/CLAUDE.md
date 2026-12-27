@@ -14,4 +14,5 @@ Pravidla hry bez scén, UI a grafiky. Testy v `tests/`.
 - Čísla útoku (dosah, advantage, šance) počítá jen `AttackRules.preview()`, aby UI a `AttackCommand` nemohly ukazovat něco jiného.
 - `BattleState.events` jsou jen pro animace (útok, kouzlo); zobrazení je čte a maže, pravidla je nepoužívají.
 - Vidění řeší jen `Vision` (světlo, darkvision, paměť line of sight v `Grid`). Událost útoku nese pole cíle a stav po zásahu, aby šla přehrát uprostřed pohybu.
+- Mise (`Mission` v `BattleState.mission`) přebírá `winner()`. Zajatci (`Unit.captive`) nehrají, nedávají vidění a nejdou napadnout. Nezalarmovaní (`aware = false`) nic nedělají; budí je `update_alerts()` po každém kroku a `damage()`.
 - Do logu přes `BattleState.note()`. Hodnoty přidávej `LogEntry.add_value(součet, rozpis)`.

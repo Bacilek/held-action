@@ -2,8 +2,8 @@ class_name FogView
 extends Node3D
 ## Fog of war pro hrdiny: neprozkoumaná pole jsou skoro černá, prozkoumaná bez výhledu ztlumená.
 
-const UNKNOWN := Color(0.02, 0.02, 0.04, 0.93)
-const REMEMBERED := Color(0.02, 0.02, 0.05, 0.62)
+const UNKNOWN := Color(0.03, 0.03, 0.06, 0.72)
+const REMEMBERED := Color(0.02, 0.02, 0.05, 0.45)
 
 ## `-- --nofog` mlhu vypne (ladění, snímky).
 var enabled: bool = not OS.get_cmdline_user_args().has("--nofog")

@@ -24,7 +24,7 @@ class Plan:
 ## Další příkaz postavy na tahu, nebo null = ukončit tah.
 static func next_command(state: BattleState) -> Command:
 	var unit: Unit = state.current_unit()
-	if not state.check_actor(unit.id).is_empty():
+	if not state.check_actor(unit.id).is_empty() or not unit.aware:
 		return null
 	var stand := StandUpCommand.new(unit.id)
 	if unit.prone and stand.validate(state).is_empty():
@@ -72,7 +72,7 @@ static func next_command(state: BattleState) -> Command:
 static func _targets(state: BattleState, unit: Unit) -> Array[Unit]:
 	var standing: Array[Unit] = []
 	for other: Unit in state.units.values():
-		if other.team != unit.team and not other.is_down():
+		if other.team != unit.team and not other.is_down() and not other.captive:
 			standing.append(other)
 	return standing
 

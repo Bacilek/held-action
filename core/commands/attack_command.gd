@@ -21,7 +21,7 @@ func validate(state: BattleState) -> String:
 	var target: Unit = state.get_unit(target_id)
 	if not unit.can_attack():
 		return "Action already used."
-	if target == null or target.dead or target.team == unit.team:
+	if target == null or target.dead or target.captive or target.team == unit.team:
 		return "Invalid target."
 	if attack_index < 0 or attack_index >= unit.attacks.size():
 		return "Unknown attack."
@@ -77,6 +77,8 @@ static func resolve(state: BattleState, unit: Unit, target: Unit, attack: Attack
 		roll_text += " -> %d" % natural
 	var entry: LogEntry = state.note("%s%s attacks %s (%s)\nAttack " % [
 		label, unit.display_name, target.display_name, attack.display_name])
+	# Hod na útok prozradí, ať zasáhne nebo ne.
+	state.alert(target)
 	var blessing: int = state.bless_die(unit)
 	var bonus: int = attack.to_hit - unit.d20_penalty() + blessing
 	var bonus_text: String = "%s\n%+d attack bonus" % [roll_text, attack.to_hit]

@@ -2,8 +2,13 @@ class_name BattleState
 extends RefCounted
 ## Celý stav boje. Zvenku se mění jen přes apply().
 
+## Na kolik polí si nezalarmovaný všimne postavy (ve tmě navíc potřebuje darkvision).
+const NOTICE_SQUARES: int = 6
+
 var grid: Grid
 var units: Dictionary = {}
+## Cíl mise, null = obyčejný boj do posledního.
+var mission: Mission
 ## Id postav v pořadí iniciativy. Prázdné, dokud boj nezačne.
 var turn_order: Array[int] = []
 var turn_index: int = 0
@@ -189,6 +194,7 @@ func _guardians_hit(caster: Unit, target: Unit) -> void:
 			or not _aura_covers(caster, target.cell):
 		return
 	target.guardians_saved = true
+	alert(target)
 	var saved: bool = saving_throw(target, "Wisdom", target.wis_save, caster.spell_dc)
 	var rolls: PackedStringArray = []
 	var total: int = 0
@@ -212,6 +218,8 @@ func _exhaust(unit: Unit) -> void:
 
 ## Vítězný tým, nebo -1, dokud boj trvá. Tým bez postavy nad 0 HP prohrál.
 func winner() -> int:
+	if mission != null:
+		return mission.winner(self)
 	var teams: Dictionary = {}
 	var standing: Dictionary = {}
 	for unit: Unit in units.values():
@@ -242,7 +250,7 @@ func check_actor(unit_id: int) -> String:
 ## Nepřítel, který na postavu vidí a není Incapacitated.
 func has_active_enemy_within(unit: Unit, squares: int) -> bool:
 	for other: Unit in units.values():
-		if other.team != unit.team and not other.is_down() \
+		if other.team != unit.team and not other.is_down() and not other.captive \
 				and AttackRules.distance(unit.cell, other.cell) <= squares \
 				and LineOfSight.check(grid, other.cell, unit.cell).cover != LineOfSight.Cover.TOTAL:
 			return true
@@ -256,14 +264,61 @@ func advance_turn() -> void:
 		turn_index = (turn_index + 1) % turn_order.size()
 		if turn_index == 0:
 			round_number += 1
+			_execute_captives()
 		var unit: Unit = current_unit()
 		_start_of_turn(unit)
-		if unit.dead or unit.stable:
+		# Zajatec nehraje, ale na 0 HP hází death saves jako každý hrdina.
+		if unit.captive and unit.is_down() and not unit.dead and not unit.stable:
+			death_save(unit, d20_for(unit))
+		if unit.dead or unit.stable or unit.captive:
 			continue
 		unit.start_turn()
 		if unit.is_down():
 			death_save(unit, d20_for(unit))
 		return
+
+
+## Zajatcům, které nikdo nestihl osvobodit, vypršel čas.
+func _execute_captives() -> void:
+	for unit: Unit in units.values():
+		if unit.captive and not unit.dead and unit.captive_deadline > 0 \
+				and round_number > unit.captive_deadline:
+			note("Too late for %s." % unit.display_name)
+			_die(unit)
+
+
+## Nezalarmovaní, kteří si všimnou protivníka, zburcují i svou skupinu.
+func update_alerts() -> void:
+	for other: Unit in units.values():
+		if other.is_down() or other.captive:
+			continue
+		for unit: Unit in noticers(other, other.cell):
+			alert(unit)
+
+
+## Kdo z nezalarmovaných protivníků by si postavy na daném poli všiml.
+func noticers(mover: Unit, cell: Vector2i) -> Array[Unit]:
+	var result: Array[Unit] = []
+	for unit: Unit in units.values():
+		if unit.team != mover.team and not unit.aware and not unit.is_down() \
+				and AttackRules.distance(unit.cell, cell) <= NOTICE_SQUARES \
+				and Vision.can_see(grid, unit, cell):
+			result.append(unit)
+	return result
+
+
+func alert(unit: Unit) -> void:
+	if unit.aware:
+		return
+	var names: PackedStringArray = []
+	for other: Unit in units.values():
+		if other == unit or (unit.group != 0 and other.group == unit.group \
+				and other.team == unit.team):
+			if not other.aware and not other.is_down():
+				other.aware = true
+				names.append(other.display_name)
+	if not names.is_empty():
+		note("Alarm! %s spotted you." % ", ".join(names))
 
 
 func _end_of_turn(unit: Unit) -> void:
@@ -327,6 +382,7 @@ func damage(unit: Unit, amount: int, critical: bool) -> void:
 		return
 	_apply_damage(unit, amount, critical)
 	_note_damage(unit)
+	alert(unit)
 	if unit.concentration.is_empty():
 		return
 	# Na 0 HP (Incapacitated) končí hned, jinak Constitution save.
@@ -427,6 +483,7 @@ func _run() -> void:
 				return
 			_reactions.pop_front()
 			_perform(reaction)
+		update_alerts()
 		if _running == null:
 			return
 		if _running_done:
@@ -508,6 +565,7 @@ func opportunity_threats(mover: Unit, from: Vector2i, to: Vector2i) -> Array[Uni
 		return threats
 	for other: Unit in units.values():
 		if other.team == mover.team or other.is_down() or not other.reaction_available \
+				or other.captive or not other.aware \
 				or other.melee_attack() < 0:
 			continue
 		if AttackRules.distance(other.cell, from) <= 1 and AttackRules.distance(other.cell, to) > 1 \

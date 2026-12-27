@@ -32,6 +32,16 @@ var vulnerabilities: PackedStringArray = []
 var immunities: PackedStringArray = []
 var resistances: PackedStringArray = []
 var death_saves: bool = false
+## Zajatec: nehraje a nikdo na něj neútočí, dokud ho někdo neosvobodí.
+var captive: bool = false
+## Byl zajatcem; jeho smrt znamená prohru mise.
+var hostage: bool = false
+## Po kterém kole zajatec zemře, 0 = bez limitu.
+var captive_deadline: int = 0
+## Nezalarmovaný nepřítel o hrdinech neví a nic nedělá.
+var aware: bool = true
+## Stejná skupina (místnost) se zalarmuje naráz, 0 = sám.
+var group: int = 0
 var death_successes: int = 0
 var death_failures: int = 0
 var stable: bool = false

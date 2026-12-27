@@ -117,7 +117,7 @@ static func hit_chance(to_hit: int, ac: int, mode: int) -> float:
 
 static func _ally_next_to(state: BattleState, attacker: Unit, target: Unit) -> bool:
 	for other: Unit in state.units.values():
-		if other != attacker and other.team == attacker.team and not other.is_down() \
+		if other != attacker and other.team == attacker.team and not other.is_down() and not other.captive \
 				and distance(other.cell, target.cell) <= 1:
 			return true
 	return false

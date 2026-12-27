@@ -43,6 +43,6 @@ static func can_see(grid: Grid, viewer: Unit, cell: Vector2i) -> bool:
 ## Vidí pole aspoň jedna postava týmu, která je na nohou?
 static func team_sees(state: BattleState, team: int, cell: Vector2i) -> bool:
 	for unit: Unit in state.units.values():
-		if unit.team == team and not unit.is_down() and can_see(state.grid, unit, cell):
+		if unit.team == team and not unit.is_down() and not unit.captive and can_see(state.grid, unit, cell):
 			return true
 	return false
