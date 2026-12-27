@@ -80,6 +80,8 @@ Poslední aktualizace: 2026-12-26.
 
 - KayKit schválen a zapojen do hry (2026-12-27): animované postavy, dungeon dlaždice. Další druhy tvorů (slime, wolf, ogre) budou, plán v `docs/ART.md`. Autor neodehrál.
 
+- Reel 06 (návrh, 9,5 s): `marketing/reel_06/`, stejná bitka před a po zapojení KayKit, čeká na posouzení. Je novější než reel 05 (ten už jako otázka „A or B“ tolik nedává smysl).
+
 **Rozhodnuto**
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
 - Autor povolil stahovat z netu, co je potřeba (assety vždy zapsat do `ASSETS.md`, ověřit licenci).
@@ -112,6 +114,6 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Autor vybere vzhled (vlastní modely / KayKit / mix), odehraje milníky 5–7, posoudí reel 05.
+1. Autor odehraje hru s novou grafikou a milníky 5–7, posoudí reel 06.
 2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
-3. Milník 8: grafika, animace, UI, zvuk. Začít lineup scénou s modely (`docs/ART.md`).
+3. Milník 8 pokračuje: efekty kouzel a projektily, zvuk ve hře, ladění zdí a světla, UI (stavový text se překrývá s jmenovkami).

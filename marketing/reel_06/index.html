@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #111219; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Montserrat; color: #fff; }
+      .half { position: absolute; left: 0; width: 1080px; height: 640px; }
+      .half video { position: absolute; left: 0; top: 0; width: 1080px; height: 640px; }
+      .cap, .tag { position: absolute; font-family: "Archivo Black"; z-index: 5;
+        text-shadow: 0 5px 0 #000, 0 0 24px rgba(0,0,0,.8), 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000; }
+      .cap { left: 60px; top: 190px; width: 840px; text-align: center; font-size: 74px; line-height: 1.1; }
+      .tag { left: 70px; font-size: 52px; }
+      .red { color: #ff5a52; }
+      .gold { color: #e8c15a; }
+      .green { color: #7dffc8; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="9.5" data-width="1080" data-height="1920">
+      <div class="half" style="top:380px"><video id="old" class="clip" src="assets/old.mp4" muted data-start="0" data-duration="9.5" data-track-index="0"></video></div>
+      <div class="half" style="top:1030px"><video id="new" class="clip" src="assets/new.mp4" muted data-start="0" data-duration="9.5" data-track-index="1"></video></div>
+      <div id="before" class="clip tag" style="top:400px" data-start="0" data-duration="9.5" data-track-index="12">before</div>
+      <div id="after" class="clip tag gold" style="top:1050px" data-start="0" data-duration="9.5" data-track-index="13">after</div>
+      <div id="c1" class="clip cap" data-start="0.0" data-duration="2.0" data-track-index="3"><div class="in">same fight,<br><span class='gold'>new look</span></div></div>
+      <div id="c2" class="clip cap" data-start="2.0" data-duration="3.0" data-track-index="4"><div class="in">skeletons now<br><span class='red'>fall apart</span></div></div>
+      <div id="c3" class="clip cap" data-start="5.0" data-duration="2.4" data-track-index="5"><div class="in">the <span class='green'>Wight</span><br>hits back</div></div>
+      <div id="c4" class="clip cap" data-start="7.4" data-duration="2.1" data-track-index="6"><div class="in">my tactics game,<br><span class='gold'>work in progress</span></div></div>
+      <audio id="music" class="clip" src="assets/music.mp3" data-start="0" data-duration="9.5" data-volume="0.8" data-track-index="50"></audio>
+      <audio id="s0" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="0.0" data-duration="0.6" data-volume="0.7" data-track-index="20"></audio>
+      <audio id="s1" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="2.25" data-duration="0.9" data-volume="1.0" data-track-index="21"></audio>
+      <audio id="s2" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="3.75" data-duration="1.1" data-volume="1.0" data-track-index="22"></audio>
+      <audio id="s3" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="5.0" data-duration="0.6" data-volume="0.7" data-track-index="23"></audio>
+      <audio id="s4" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="6.183" data-duration="1.1" data-volume="0.9" data-track-index="24"></audio>
+      <audio id="s5" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="7.7" data-duration="0.9" data-volume="1.0" data-track-index="25"></audio>
+      <audio id="s6" class="clip" src="assets/sfx/pop.mp3" data-start="7.4" data-duration="0.5" data-volume="0.9" data-track-index="26"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      for (const [id, at] of [['c2', 2.0], ['c3', 5.0], ['c4', 7.4]]) {
+        tl.fromTo("#" + id + " .in", { scale: 0.6 }, { scale: 1, duration: 0.2, ease: "back.out(2.5)", immediateRender: false }, at);
+      }
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
