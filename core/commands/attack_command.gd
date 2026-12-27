@@ -39,6 +39,7 @@ func step(state: BattleState) -> bool:
 		unit.action_available = false
 		unit.attacks_left = unit.attacks_per_action
 	unit.attacks_left -= 1
+	unit.attacked = true
 	resolve(state, unit, state.get_unit(target_id), unit.attacks[attack_index])
 	return true
 

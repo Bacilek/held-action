@@ -102,3 +102,11 @@ func test_full_battles_finish() -> void:
 		var result: Dictionary = AIBattle.run(rng_seed)
 		assert_eq(result.invalid, "", "seed %d" % rng_seed)
 		assert_gte(result.winner, 0, "seed %d skončí" % rng_seed)
+
+
+func test_archer_stays_put_after_shooting() -> void:
+	_setup(Vector2i(2, 3), Vector2i(7, 3))
+	_ai.attacks = [_attack(true)]
+	assert_eq(_play(), ["AttackCommand"] as Array[String])
+	assert_eq(_ai.cell, Vector2i(2, 3))
+

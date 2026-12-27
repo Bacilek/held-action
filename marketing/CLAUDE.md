@@ -6,6 +6,7 @@ Instagram reels. Dělá je celé Claude (autor nestříhá).
 - Akční krátký devlog: „takhle to teď vypadá“. Ne představování hry, ne dlouhé povídání.
 - Anglicky. Hra, krátké titulky, efekty. Bez obličeje; TTS jen kdyby neznělo roboticky; hudba (volná, CC0) je přímo ve videu.
 - **Po větším pokroku (mechanika, animace, grafika): přetoč scénu, která už v nějakém reelu byla, a ukaž starou a novou verzi vedle sebe** (v 9:16 nad sebou), stejné rozestavení a kamera.
+- Cílem je mobil (Reels i TikTok), 1080×1920. Všechno důležité drž v bezpečné zóně x 60–900, y 220–1470, jinak to zakryjí tlačítka a popisek. Postavy a jmenovky co největší.
 - Nikdy „D&D“ ani „XCOM“.
 
 ## Kdy vzniká

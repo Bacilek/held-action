@@ -1,7 +1,7 @@
 """Sestaví index.html reelu 04 (AI nepřátel). Spuštění z této složky: python build.py"""
 
-DUR = 7.75
-SHOT, MISS, DOWN = 27 / 30, 101 / 30, 119 / 30
+DUR = 6.6
+SHOT, SECOND, WIGHT, BOW, DOWN = 32 / 30, 58 / 30, 72 / 30, 84 / 30, 110 / 30
 
 
 def span(start, end):
@@ -9,13 +9,13 @@ def span(start, end):
 
 
 CAPS = [  # id, od, do, top, text
-    ("c1", 0.0, 2.6, 260, "new:<br>enemies <span class='red'>play back</span>"),
-    ("c2", 2.6, DOWN, 260, "they close in"),
-    ("c3", DOWN, 6.8, 260, "and finish off<br><span class='red'>the wounded</span>"),
-    ("c4", 6.8, DUR, 260, "<span class='gold'>your move.</span>"),
+    ("c1", 0.0, WIGHT, 260, "new:<br>enemies <span class='red'>play back</span>"),
+    ("c2", WIGHT, DOWN, 260, "meet the <span class='gold'>Wight</span>"),
+    ("c3", DOWN, 5.1, 260, "<span class='red'>no mercy</span>"),
+    ("c4", 5.1, DUR, 260, "<span class='gold'>your move.</span>"),
 ]
-SFX = [("whoosh-short", 0.0, 0.6, 0.6), ("impact-bass-1", SHOT, 0.9, 1.0), ("click", MISS, 0.37, 1.0),
-       ("impact-bass-2", DOWN, 1.1, 1.0), ("pop", 6.8, 0.5, 0.9)]
+SFX = [("whoosh-short", 0.0, 0.6, 0.6), ("click", SHOT, 0.37, 1.0), ("click", SECOND, 0.37, 1.0),
+       ("impact-bass-1", BOW, 0.9, 1.0), ("impact-bass-2", DOWN, 1.1, 1.0), ("pop", 5.1, 0.5, 0.9)]
 
 text = "".join(
     f'      <div id="{i}" class="clip cap" style="top:{top}px" {span(a, b)} data-track-index="{3 + k}">'

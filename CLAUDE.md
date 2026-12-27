@@ -63,6 +63,8 @@ Poslední aktualizace: 2026-12-26.
 - Milník 7 (2026-12-27): AI nepřátel (`ai/`, viz `ai/CLAUDE.md`), v tazích nepřátel hráč nic neovládá. `-- --manual` nechá nepřátele hráči. 116 testů. Autor neodehrál.
 - Simulace 200 soubojů: hrdinové vyhrají 100 %, v průměru za 2,6 kola bez ztrát. Souboj 4 heroes level 5 proti 4 Skeletonům je příliš lehký: otevřená otázka, jaké nepřátele a kolik.
 
+- Testovací mise: navíc 2 Wightové (`data/wight.tres`, resistance, druhé poškození útoku). Simulace: hrdinové vyhrají 80 % (bez spellů), ~9 kol. AI po útoku zůstává stát. 118 testů. Autor neodehrál.
+
 **Marketing**
 - Instagram reels z vývoje dělá Claude, formát a pravidla v `marketing/CLAUDE.md` (akční devlog pokroku, srovnání staré a nové verze).
 - Reel 02 (pokrok, 17,6 s, s hudbou): `marketing/reel_02/`, po první vlně připomínek přepracován, čeká na posouzení.
@@ -71,7 +73,7 @@ Poslední aktualizace: 2026-12-26.
 
 - Reel 03 (návrh, 11,5 s): `marketing/reel_03/`, spelly a ikony, čeká na posouzení.
 
-- Reel 04 (návrh, 7,8 s): `marketing/reel_04/`, AI nepřátel, čeká na posouzení.
+- Reel 04 (návrh, 6,6 s): `marketing/reel_04/`, AI nepřátel a Wight, komponovaný pro mobil, čeká na posouzení.
 
 **Rozhodnuto**
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
@@ -86,6 +88,7 @@ Poslední aktualizace: 2026-12-26.
 - Grafika: stylizovaný temnější low-poly, vlastní modely z Blenderu, jen zdarma. Placené věci se můžou zvážit, až bude projekt vypadat nadějně. Detaily v `docs/ART.md`.
 
 **Grafika**
+- 2026-12-27: autor chce grafiku a animace co nejhezčí a konzistentní. Lineup render v Blenderu na jeho PC trvá 67 s (680M, 13 GB RAM). Čeká se na volbu: vlastní modely, CC0 packy, nebo zkouška obojího vedle sebe.
 - Vlastní modely z Blenderu (rozhodnuto). Zkušební Godot projekt `tools/godot_preview/` není hra. Další práce na vzhledu až po hratelném základu.
 
 **Prostředí**
@@ -103,5 +106,5 @@ Poslední aktualizace: 2026-12-26.
 
 **Další kroky**
 1. Autor odehraje milníky 5–7 a pošle připomínky; posoudí reely.
-2. Rozhodnout obtížnost mise (silnější nestvůry ze SRD, případně nepřátelský kouzelník kvůli Counterspellu).
+2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
 3. Milník 8: grafika, animace, UI, zvuk. Začít lineup scénou s modely (`docs/ART.md`).

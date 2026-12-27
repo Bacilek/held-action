@@ -45,6 +45,9 @@ static func next_command(state: BattleState) -> Command:
 				return MoveCommand.new(unit.id, plan.path)
 			return AttackCommand.new(unit.id, plan.target_id, plan.attack_index)
 
+	# Po útoku zůstává stát, ať střelec nenaběhne nepříteli do náruče.
+	if unit.attacked and not unit.can_attack():
+		return null
 	# Na útok nedosáhne: jde blíž, a když to nestačí, použije Dash.
 	var field: Dictionary = _distances(state.grid, foes)
 	if unit.action_available and not unit.moved \

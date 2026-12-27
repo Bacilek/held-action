@@ -784,8 +784,13 @@ func _build_unit(unit: Unit) -> Node3D:
 	var body := CapsuleMesh.new()
 	body.radius = 0.22
 	body.height = 0.9
-	_add_mesh(node, body, Vector3(0, 0.55, 0),
-		Color("#cfc4a8") if unit.team == TestMap.ENEMY_TEAM else Color("#8b929c"))
+	var color := Color("#cfc4a8") if unit.team == TestMap.ENEMY_TEAM else Color("#8b929c")
+	# Dočasné odlišení, dokud nebudou modely: Wight je vyšší a zelenošedý.
+	if unit.initiative_group == "wight":
+		color = Color("#5f8a72")
+		body.radius = 0.27
+		body.height = 1.05
+	_add_mesh(node, body, Vector3(0, 0.55, 0), color)
 	node.get_child(-1).name = "Body"
 	var label := Label3D.new()
 	label.name = "Name"

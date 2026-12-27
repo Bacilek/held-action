@@ -80,6 +80,8 @@ var exhaustion: int = 0
 ## Pohyb zdarma, který nevyvolá opportunity attack (Tactical Shift, Withdraw).
 var free_movement: int = 0
 var moved: bool = false
+## V tomhle tahu už útočila.
+var attacked: bool = false
 ## Steady Aim: advantage na další útok.
 var aimed: bool = false
 var cunning_strike: CunningStrike = CunningStrike.OFF
@@ -113,6 +115,7 @@ func start_turn() -> void:
 	movement_left = current_speed()
 	free_movement = 0
 	moved = false
+	attacked = false
 	aimed = false
 	attacks_left = 0
 	shielded = false
