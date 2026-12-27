@@ -23,7 +23,8 @@ Hra: kdo během pohybu padne na poli jiné postavy, skončí na posledním voln�
 - Spouštěč jde ignorovat, Ready pak zůstává do začátku dalšího tahu.
 
 ## Určení krytí na mřížce (SRD způsob nepopisuje)
-- Ze středu pole útočníka vedou čáry na čtyři body uvnitř pole cíle (rozhodnutí autora: ze středu; vyklánění zpoza rohu tím není).
+- Ze středu pole útočníka vedou čáry na čtyři body uvnitř pole cíle .
+- Vyklánění zpoza rohu (autor, 2026-12-27, SRD nic takového nemá): kdo stojí u konce zdi, může střílet i z vedlejšího pole za rohem. Cíl viditelný jen díky svému vyklonění má three-quarters cover. Neplatí pro sousedy, plochy a aury.
 - Na sousední pole roh zdi nekryje; diagonálu zavřou jen dvě zdi v rohu.
 - Blokované zdí: 1–2 half, 3 three-quarters, 4 total cover.
 - Živá stojící postava na spojnici středů dává half cover.

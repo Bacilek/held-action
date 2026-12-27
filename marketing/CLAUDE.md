@@ -17,7 +17,10 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 - Žádné trhání kamery ani otřesy. Ve srovnání stojí kamera (vlastní `Camera3D`, hra svou posouvá).
 - Text musí jít přečíst: málo slov, dost dlouho. Víc informací ukazuj po řádcích, ne obrazovku hry s drobným písmem.
 
+- Reel musí mít vysvětlení (co divák vidí a proč ho to má zajímat), dynamiku (střihy po 1–2 s, pohyb v každém záběru) a slyšitelnou hudbu i zvuky. Reel 04 (statická mapa, čtyři krátké nápisy) autor odmítl jako „o ničem“.
+
 ## Pravidla výroby
+- Nahrávací skript volá `RenderingServer.force_draw(false)` místo čekání na `frame_post_draw`: s uspaným displejem se jinak nahrávání zasekne.
 - Scéna je skript (`record.gd`) s pevnými pozicemi, seedem a kamerou, ať jde kdykoliv zopakovat.
 - Starou verzi natoč z gitu přes `git worktree` v `marketing/.work/` (postup v `reel_02/README.md`). U každé scény si drž commit, ze kterého je.
 - Video, snímky a zvuky se necommitují (`.gitignore`).
@@ -29,4 +32,5 @@ Po větším pokroku (nové mechaniky, postavy, grafika, implementace, změny) v
 | ambush (Ready), cover (zeď a úhel) | 01, 02 | 86feef6 |
 | wide (přehled mapy, pozadí tabulky) | 01, 02 | 86feef6 |
 | fireball (Wizard na 4 Skeletony), guardians (Skeleton vejde do aury), HUD s ikonami | 03 | Milník 6c |
-| ai (Skeletoni hrají sami, Wizard padne) | 04 | Milník 7 |
+| ai (Skeletoni hrají sami, Wizard padne) | 04 (odmítnut) | Milník 7 |
+| srovnání vzhledu A/B (`tools/godot_preview/compare.gd`) | 05 | 2026-12-27 |

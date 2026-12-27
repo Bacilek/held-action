@@ -22,6 +22,9 @@ Konzistence napříč celou hrou je pro autora priorita.
 2. Screenshot autorovi. Model platí až po jeho schválení.
 
 ## Současný stav
+- Srovnání vlastních modelů s packy KayKit (2026-12-27): `tools/godot_preview/compare.gd`, obrázek `docs/art/compare_own_vs_kaykit.png`. **Autor ještě nevybral.**
+  Spuštění: `blender -b --factory-startup -P tools/blender/export_lineup.py -- <abs>/tools/godot_preview/own`, `fighter.glb` zkopírovat jako `own/fighter_anim.glb`, do `kaykit/` postavy a zbraně z packů, potom `godot --path tools/godot_preview --fixed-fps 30 -s res://compare.gd -- <složka>`.
+  Packy jsou mimo repo v `Desktop/held-action-assets/`.
 - Zkouška vzhledu: `tools/blender/lineup_test.py`, výsledek `docs/art/lineup_test.png`.
 - Zkouška animace: `tools/blender/animate_test.py` (Fighter, idle/walk/attack/death), prohlížeč v `tools/godot_preview/`.
 - Díly mají značku kosti (`bone()`), váhy jsou tuhé (jeden díl = jedna kost), pózy se zadávají v osách modelu.

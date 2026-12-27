@@ -58,7 +58,7 @@ Poslední aktualizace: 2026-12-26.
 
 - Milník 6b a první spelly (2026-12-26): sloty 4/3/2, jeden slot za tah, Dex save, plocha, teleport, exhaustion. Sacred Flame, Guiding Bolt, Healing Word (Cleric), Magic Missile, Misty Step, Fireball (Wizard). 98 testů. Autor neodehrál.
 - Milník 6c (2026-12-26): Bless, Spirit Guardians (concentration), Shield (reakce). Milník 6 je hotový kromě Counterspellu. 108 testů. Autor neodehrál.
-- Rozhodnutí autora: čára míření i výpočet line of sight vedou ze středu útočníka (žádné vyklánění zpoza rohu). Sousedům roh zdi nekryje.
+- Rozhodnutí autora: čára míření i výpočet line of sight vedou ze středu útočníka (vyklánění později povoleno, viz Rozhodnuto). Sousedům roh zdi nekryje.
 
 - Milník 7 (2026-12-27): AI nepřátel (`ai/`, viz `ai/CLAUDE.md`), v tazích nepřátel hráč nic neovládá. `-- --manual` nechá nepřátele hráči. 116 testů. Autor neodehrál.
 - Simulace 200 soubojů: hrdinové vyhrají 100 %, v průměru za 2,6 kola bez ztrát. Souboj 4 heroes level 5 proti 4 Skeletonům je příliš lehký: otevřená otázka, jaké nepřátele a kolik.
@@ -75,7 +75,12 @@ Poslední aktualizace: 2026-12-26.
 
 - Reel 04 (návrh, 6,6 s): `marketing/reel_04/`, AI nepřátel a Wight, komponovaný pro mobil, čeká na posouzení.
 
+- Reel 05 (návrh, 15 s): `marketing/reel_05/`, vlastní modely vs. KayKit („A or B?“), čeká na posouzení. Reel 04 autor odmítl (chybělo vysvětlení a dynamika).
+- Vyklánění zpoza rohu (`LineOfSight.lean_cells`), 120 testů. Autor neodehrál.
+
 **Rozhodnuto**
+- Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
+- Autor povolil stahovat z netu, co je potřeba (assety vždy zapsat do `ASSETS.md`, ověřit licenci).
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.
 - Nízké překážky jsou neprůchozí; některé postavy je budou umět překonat (později).
 - Ready hlídá vybranou oblast 3×3.
@@ -105,6 +110,6 @@ Poslední aktualizace: 2026-12-26.
 **Otevřené body** (SPEC): název hry, kontrolní spelly (Web, Hold Person, až po bojovém základu), počet a délka misí.
 
 **Další kroky**
-1. Autor odehraje milníky 5–7 a pošle připomínky; posoudí reely.
+1. Autor vybere vzhled (vlastní modely / KayKit / mix), odehraje milníky 5–7, posoudí reel 05.
 2. Nepřátelský kouzelník ve skutečných misích (kvůli Counterspellu). Mise: viz `docs/IDEAS.md`.
 3. Milník 8: grafika, animace, UI, zvuk. Začít lineup scénou s modely (`docs/ART.md`).

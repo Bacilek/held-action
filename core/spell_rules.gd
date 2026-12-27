@@ -61,7 +61,7 @@ static func units_in_area(state: BattleState, spell: SpellData, centre: Vector2i
 	var result: Array[Unit] = []
 	for unit: Unit in state.units.values():
 		if not unit.dead and AttackRules.distance(centre, unit.cell) <= spell.radius_squares() \
-				and LineOfSight.check(state.grid, centre, unit.cell).cover != LineOfSight.Cover.TOTAL:
+				and LineOfSight.check(state.grid, centre, unit.cell, false).cover != LineOfSight.Cover.TOTAL:
 			result.append(unit)
 	return result
 

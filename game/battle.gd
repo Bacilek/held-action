@@ -361,7 +361,7 @@ func _preview_explosion(centre: Vector2i) -> void:
 		for x: int in range(centre.x - radius, centre.x + radius + 1):
 			var cell := Vector2i(x, y)
 			if _state.grid.is_inside(cell) and not _state.grid.is_wall(cell) \
-					and LineOfSight.check(_state.grid, centre, cell).cover != LineOfSight.Cover.TOTAL:
+					and LineOfSight.check(_state.grid, centre, cell, false).cover != LineOfSight.Cover.TOTAL:
 				_add_box(_area_preview, _to_world(cell) + Vector3(0, 0.05, 0),
 					Vector3(0.9, 0.02, 0.9), Color(BLOCKED_COLOR, 0.55))
 
@@ -582,6 +582,13 @@ func _update_aim(cell: Vector2i) -> void:
 	var from: Vector3 = _grid_to_world(preview.origin) + Vector3(0, 0.75, 0)
 	var to: Vector3 = _grid_to_world(preview.blocked_at if blocked else preview.aim) \
 		+ Vector3(0, 0.75, 0)
+	# Vyklonění zpoza rohu: krátká čára od figurky k místu, odkud míří.
+	var body: Vector3 = _to_world(unit.cell) + Vector3(0, 0.75, 0)
+	if body.distance_to(from) > 0.1:
+		var lean: MeshInstance3D = _add_box(_aim, (body + from) / 2.0,
+			Vector3(0.03, 0.03, body.distance_to(from)), color)
+		lean.rotation.y = atan2(from.x - body.x, from.z - body.z)
+		_on_top(lean)
 	var line: MeshInstance3D = _add_box(_aim, (from + to) / 2.0,
 		Vector3(0.06, 0.06, from.distance_to(to)), color)
 	line.rotation.y = atan2(to.x - from.x, to.z - from.z)

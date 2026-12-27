@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="UnitStats" format=3]
+[gd_resource type="Resource" script_class="UnitStats" format=3 uid="uid://mquapled00vi"]
 
-[ext_resource type="Script" path="res://core/attack_data.gd" id="1"]
-[ext_resource type="Script" path="res://core/unit_stats.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw5psdx65ogy8" path="res://core/attack_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://ds6v52lkc2xme" path="res://core/unit_stats.gd" id="2"]
+[ext_resource type="Script" uid="uid://bh825ids0d72r" path="res://core/spell_data.gd" id="3_4cqvs"]
 
 [sub_resource type="Resource" id="sword"]
 script = ExtResource("1")
@@ -31,14 +32,14 @@ long_range_ft = 600
 [resource]
 script = ExtResource("2")
 display_name = "Wight"
+attacks_per_action = 2
+dex_save = 2
+con_save = 3
+wis_save = 1
 max_hp = 82
 ac = 14
 initiative_bonus = 4
 initiative_group = "wight"
-dex_save = 2
-con_save = 3
-wis_save = 1
-attacks_per_action = 2
 immunities = PackedStringArray("Poison")
 resistances = PackedStringArray("Necrotic")
 attacks = Array[ExtResource("1")]([SubResource("sword"), SubResource("bow")])

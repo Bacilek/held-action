@@ -134,7 +134,8 @@ func _explode(state: BattleState, caster: Unit, spell: SpellData, dice: int) -> 
 	var breakdown: String = "%dd%d: %s" % [dice, spell.die_size, " + ".join(rolls)]
 	state.note("Explosion: ").add_value(total, breakdown).add(" " + spell.damage_type)
 	for target: Unit in SpellRules.units_in_area(state, spell, cells[0]):
-		var cover: LineOfSight.Cover = LineOfSight.check(state.grid, cells[0], target.cell).cover
+		var cover: LineOfSight.Cover = LineOfSight.check(state.grid, cells[0], target.cell,
+			false).cover
 		var saved: bool = state.dex_save(target, caster.spell_dc, LineOfSight.AC_BONUS[cover])
 		var amount: int = target.modify_damage(total >> 1 if saved else total, spell.damage_type)
 		state.note("%s takes %d %s" % [target.display_name, amount, spell.damage_type])

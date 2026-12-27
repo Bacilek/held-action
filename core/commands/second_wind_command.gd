@@ -31,4 +31,6 @@ func step(state: BattleState) -> bool:
 		"1d10: %d\n+5 Fighter level" % rolled)
 	if unit.has("tactical_shift"):
 		unit.free_movement += unit.half_speed()
+		state.note("Tactical Shift: %d ft of free movement, no opportunity attacks." % [
+			unit.half_speed() * 5])
 	return true

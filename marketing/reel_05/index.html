@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #20222e; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Montserrat; color: #fff; }
+      .full, .full video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .cap, .tag { position: absolute; text-align: center; font-family: "Archivo Black"; z-index: 5;
+        text-shadow: 0 6px 0 #000, 0 0 24px rgba(0,0,0,.8), 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000; }
+      .cap { left: 60px; top: 250px; width: 840px; font-size: 76px; line-height: 1.12; }
+      .cap small { display: block; margin-top: 22px; font-family: Montserrat; font-weight: 800; font-size: 44px; }
+      .tag { width: 340px; font-size: 120px; line-height: 1; }
+      .tag small { display: block; margin-top: 8px; font-size: 36px; }
+      .red { color: #ff5a52; }
+      .gold { color: #e8c15a; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15.0" data-width="1080" data-height="1920">
+      <div class="full"><video id="cmp" class="clip" src="assets/cmp.mp4" muted data-start="0" data-duration="15.0" data-track-index="0"></video></div>
+      <div id="c0" class="clip cap" data-start="0" data-duration="1.8" data-track-index="3"><div class="in">which look for<br>my <span class='gold'>tactics game?</span><small>same scene, same light</small></div></div>
+      <div id="c1" class="clip cap" data-start="1.8" data-duration="1.8" data-track-index="4"><div class="in"><span class='red'>attack</span><small>one Fighter, two styles</small></div></div>
+      <div id="c2" class="clip cap" data-start="3.6" data-duration="1.6" data-track-index="5"><div class="in">walk<small>B comes with 70+ animations</small></div></div>
+      <div id="c3" class="clip cap" data-start="5.2" data-duration="1.8" data-track-index="6"><div class="in">death<small>both can fall</small></div></div>
+      <div id="c4" class="clip cap" data-start="7.0" data-duration="1.2" data-track-index="7"><div class="in">Rogue<small>A has no animations yet</small></div></div>
+      <div id="c5" class="clip cap" data-start="8.2" data-duration="1.2" data-track-index="8"><div class="in">Cleric<small>B is a stand-in: no cleric in the pack</small></div></div>
+      <div id="c6" class="clip cap" data-start="9.4" data-duration="1.4" data-track-index="9"><div class="in">Wizard<small>B can already cast</small></div></div>
+      <div id="c7" class="clip cap" data-start="10.8" data-duration="1.2" data-track-index="10"><div class="in">Skeleton<small>cute or scary?</small></div></div>
+      <div id="c8" class="clip cap" data-start="12.0" data-duration="3.0" data-track-index="11"><div class="in"><span class='gold'>A or B?</span><small>tell me in the comments</small></div></div>
+      <div id="ta" class="clip tag" style="left:101px;top:1190px" data-start="0" data-duration="12.0" data-track-index="13"><b>A</b><small>my own models</small></div>
+      <div id="tb" class="clip tag" style="left:590px;top:1190px" data-start="0" data-duration="12.0" data-track-index="14"><b>B</b><small>free asset pack</small></div>
+      <div id="fa" class="clip tag" style="left:20px;top:510px" data-start="12.0" data-duration="3.0" data-track-index="15"><b>A</b><small></small></div>
+      <div id="fb" class="clip tag" style="left:20px;top:970px" data-start="12.0" data-duration="3.0" data-track-index="16"><b>B</b><small></small></div>
+      <audio id="music" class="clip" src="assets/music.mp3" data-start="0" data-duration="15.0" data-volume="0.8" data-track-index="50"></audio>
+      <audio id="s0" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="1.8" data-duration="0.5" data-volume="0.7" data-track-index="20"></audio>
+      <audio id="s1" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="3.6" data-duration="0.5" data-volume="0.7" data-track-index="21"></audio>
+      <audio id="s2" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="5.2" data-duration="0.5" data-volume="0.7" data-track-index="22"></audio>
+      <audio id="s3" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="7.0" data-duration="0.5" data-volume="0.7" data-track-index="23"></audio>
+      <audio id="s4" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="8.2" data-duration="0.5" data-volume="0.7" data-track-index="24"></audio>
+      <audio id="s5" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="9.4" data-duration="0.5" data-volume="0.7" data-track-index="25"></audio>
+      <audio id="s6" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="10.8" data-duration="0.5" data-volume="0.7" data-track-index="26"></audio>
+      <audio id="s7" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="0.0" data-duration="0.9" data-volume="0.9" data-track-index="27"></audio>
+      <audio id="s8" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="2.45" data-duration="1.1" data-volume="0.9" data-track-index="28"></audio>
+      <audio id="s9" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="6.1" data-duration="1.1" data-volume="1.0" data-track-index="29"></audio>
+      <audio id="s10" class="clip" src="assets/sfx/pop.mp3" data-start="10.0" data-duration="0.5" data-volume="0.9" data-track-index="30"></audio>
+      <audio id="s11" class="clip" src="assets/sfx/impact-bass-1.mp3" data-start="12.0" data-duration="0.9" data-volume="1.0" data-track-index="31"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      for (const [id, at] of [['c1', 1.8], ['c2', 3.6], ['c3', 5.2], ['c4', 7.0], ['c5', 8.2], ['c6', 9.4], ['c7', 10.8], ['c8', 12.0]]) {
+        tl.fromTo("#" + id + " .in", { scale: 0.6 }, { scale: 1, duration: 0.2, ease: "back.out(2.5)", immediateRender: false }, at);
+      }
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

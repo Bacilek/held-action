@@ -8,3 +8,6 @@ Zatím žádné herní assety. Pravidla jsou v `docs/ART.md`.
 | Zvuky whoosh-short, impact-bass-1/2, click, pop, error, ping | Pixabay, přibalené ve skillu `media-use` (HyperFrames) | Pixabay Content License | jen reel `marketing/reel_01` (v repu nejsou) |
 | GSAP 3.15.0 (načítá se z CDN při renderu) | GreenSock, https://gsap.com | GSAP Standard License | animace v reelu |
 | „Chiptune Heist Music“ | Bertsz, https://freesound.org/people/Bertsz/sounds/545454 | CC0 | hudba v reelu 02 (v repu není) |
+
+## Zkoušené, zatím ne v repu ani ve hře
+- KayKit Character Pack: Adventurers 1.0 a Skeletons 1.0, Kay Lousberg, CC0 (licence v souborech). https://github.com/KayKit-Game-Assets

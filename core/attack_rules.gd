@@ -39,7 +39,7 @@ static func preview(state: BattleState, attacker: Unit, target: Unit, attack: At
 	result.aim = sight.aim
 	result.blocked_at = sight.hit
 	if result.cover < LineOfSight.Cover.HALF:
-		if _obstacle_between(state.grid, attacker.cell, target.cell):
+		if _obstacle_between(state.grid, sight.from_cell, target.cell):
 			result.cover = LineOfSight.Cover.HALF
 			result.cover_source = "an obstacle"
 		elif _creature_between(state, attacker, target):

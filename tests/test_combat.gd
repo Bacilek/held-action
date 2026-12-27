@@ -268,3 +268,25 @@ func test_resistance_halves_and_extra_damage_is_added() -> void:
 			return
 	fail_test("žádný zásah")
 
+
+func test_lean_around_the_end_of_a_wall() -> void:
+	# Zeď nad střelcem končí vpravo: vykloní se o pole doprava a vidí nahoru.
+	var grid := Grid.new(Vector2i(8, 8))
+	grid.add_wall(Vector2i(2, 4))
+	grid.add_wall(Vector2i(1, 4))
+	var from := Vector2i(2, 5)
+	var to := Vector2i(2, 1)
+	assert_eq(LineOfSight.check(grid, from, to, false).cover, LineOfSight.Cover.TOTAL)
+	var sight: LineOfSight.Result = LineOfSight.check(grid, from, to)
+	assert_ne(sight.cover, LineOfSight.Cover.TOTAL)
+	assert_eq(sight.from_cell, Vector2i(3, 5))
+	# Zpátky to platí taky.
+	assert_ne(LineOfSight.check(grid, to, from).cover, LineOfSight.Cover.TOTAL)
+
+
+func test_no_lean_in_the_middle_of_a_wall() -> void:
+	var grid := Grid.new(Vector2i(8, 8))
+	for x: int in range(0, 8):
+		grid.add_wall(Vector2i(x, 4))
+	assert_eq(LineOfSight.check(grid, Vector2i(3, 5), Vector2i(3, 1)).cover, LineOfSight.Cover.TOTAL)
+

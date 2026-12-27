@@ -168,7 +168,7 @@ func aura_radius(caster: Unit) -> int:
 func _aura_covers(caster: Unit, cell: Vector2i) -> bool:
 	return caster.concentration == "spirit_guardians" and not caster.is_down() \
 		and AttackRules.distance(caster.cell, cell) <= aura_radius(caster) \
-		and LineOfSight.check(grid, caster.cell, cell).cover != LineOfSight.Cover.TOTAL
+		and LineOfSight.check(grid, caster.cell, cell, false).cover != LineOfSight.Cover.TOTAL
 
 
 ## Postava se ocitla na poli: aura ji zasáhne, a její vlastní aura zasáhne ostatní.

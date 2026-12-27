@@ -16,16 +16,55 @@ const POINTS: Array[Vector2] = [
 
 class Result:
 	var cover: Cover
-	## Odkud čára vede: vždy střed pole útočníka.
+	## Odkud čára vede: střed pole útočníka, nebo pole, kam se vyklání zpoza rohu.
 	var origin: Vector2
+	var from_cell: Vector2i
 	## Kam na cíl je vidět: jeho střed, a když ho stíní zeď, první viditelný bod.
 	var aim: Vector2
 	## Při total cover místo, kde čára ze středu narazí do zdi.
 	var hit: Vector2
 
 
-static func check(grid: Grid, from: Vector2i, to: Vector2i) -> Result:
+## Nejlepší výsledek ze všech způsobů, jak se útočník i cíl můžou vyklonit zpoza rohu.
+## Cíl viditelný jen díky svému vyklonění má aspoň three-quarters cover, ať je roh
+## výhodou, ale ne neviditelností. `lean` = false pro plochy a aury.
+static func check(grid: Grid, from: Vector2i, to: Vector2i, lean: bool = true) -> Result:
+	var best: Result = _straight(grid, from, to)
+	var delta: Vector2i = to - from
+	if not lean or best.cover == Cover.NONE or (absi(delta.x) <= 1 and absi(delta.y) <= 1):
+		return best
+	var targets: Array[Vector2i] = [to]
+	targets.append_array(lean_cells(grid, to))
+	var origins: Array[Vector2i] = [from]
+	origins.append_array(lean_cells(grid, from))
+	for target: Vector2i in targets:
+		for origin: Vector2i in origins:
+			var other: Result = _straight(grid, origin, target)
+			if target != to and other.cover < Cover.THREE_QUARTERS:
+				other.cover = Cover.THREE_QUARTERS
+			if other.cover < best.cover:
+				best = other
+	return best
+
+
+## Kam se jde z pole vyklonit: podél zdi, u které postava stojí, když tam zeď končí.
+static func lean_cells(grid: Grid, cell: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for wall: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		if not grid.is_wall(cell + wall):
+			continue
+		var side := Vector2i(wall.y, wall.x)
+		for step: Vector2i in [side, -side]:
+			var spot: Vector2i = cell + step
+			if grid.is_inside(spot) and not grid.is_wall(spot) and not grid.is_wall(spot + wall) \
+					and not spot in cells:
+				cells.append(spot)
+	return cells
+
+
+static func _straight(grid: Grid, from: Vector2i, to: Vector2i) -> Result:
 	var result := Result.new()
+	result.from_cell = from
 	result.origin = Vector2(from)
 	result.aim = Vector2(to)
 	var delta: Vector2i = to - from
