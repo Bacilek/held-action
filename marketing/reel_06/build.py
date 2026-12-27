@@ -16,9 +16,9 @@ CAPS = [
     ("c4", SPELL, 8.4, "Wizard throws<br><span class='gold'>Fire Bolt</span>"),
     ("c5", 8.4, DUR, "work in<br><span class='gold'>progress</span>"),
 ]
-SFX = [("whoosh-short", 0.0, 0.6, 0.7), ("impact-bass-1", HIT1 + 0.25, 0.9, 1.0),
-       ("impact-bass-2", HIT2 + 0.25, 1.1, 1.0), ("whoosh-short", WIGHT, 0.6, 0.7),
-       ("impact-bass-2", BITE + 0.25, 1.1, 0.9), ("impact-bass-2", SPELL + 0.95, 0.5, 1.0),
+SFX = [("whoosh-short", 0.0, 0.6, 0.7), ("impact-bass-1", HIT1 + 0.4, 0.9, 1.0),
+       ("impact-bass-2", HIT2 + 0.4, 1.1, 1.0), ("whoosh-short", WIGHT, 0.6, 0.7),
+       ("impact-bass-2", BITE + 0.4, 1.1, 0.9), ("impact-bass-2", SPELL + 0.95, 0.5, 1.0),
        ("pop", SPELL, 0.5, 0.9)]
 
 text = "".join(

@@ -22,6 +22,7 @@ Konzistence napříč celou hrou je pro autora priorita.
 2. Screenshot autorovi. Model platí až po jeho schválení.
 
 ## Současný stav
+- Pohyb má mít nápřah, prudkost a následek: nic nehraje konstantní rychlostí na místě. Časy doteku animací jsou v `UnitView` (SLICE, CHOP…), změřené z pohybu ruky; nový útok = změřit a přidat.
 - **Ve hře jsou modely KayKit** (autor schválil 2026-12-27), `assets/kaykit/`, zobrazení `game/unit_view.gd` a `game/map_view.gd`. Nová postava = řádek v `UnitView.LOOKS`; Wight a Cleric vznikají přes `tools/blender/kitbash.py`.
 - Autor počítá s tím, že budou i jiné druhy tvorů (slime, wolf, ogre…). Plán:
   - ogre a jiní velcí humanoidi: kitbash a zvětšení. Velikost Large (2×2 pole) zatím neumí `core/`.

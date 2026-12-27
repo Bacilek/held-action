@@ -84,7 +84,10 @@ Poslední aktualizace: 2026-12-26.
 
 - Střely, záblesky a plovoucí čísla (`game/effects.gd`). Cíl reaguje a padá až při dopadu: pravidla hlásí `BattleState.events`, figurka drží starý stav (`UnitView.hold`). Autor neodehrál.
 
+- Animace po připomínce („roboticky“): nápřah ≤0,34 s a prudký sek se zamrznutím, výpad, střídání útoků, finisher, odhození, záblesk, jiskry, běh, nabíjení kouzel, stopa za střelou (`game/unit_view.gd`, `game/effects.gd`). Mrtví zůstávají ležet bez textů a podstavce, chodí se po nich. 121 testů. Autor neposoudil.
+
 **Rozhodnuto**
+- Animace mají být dynamické, ne „robotické a generické“ (2026-12-27). Kamera se netřese.
 - Zpoza konce zdi se dá střílet vykloněním (2026-12-27, mění dřívější „žádné vyklánění“). Kdo se vyklání, může být zasažen (three-quarters cover).
 - Autor povolil stahovat z netu, co je potřeba (assety vždy zapsat do `ASSETS.md`, ověřit licenci).
 - Dostřely (i spellů) v polích = ft / 10, později se možná zvýší. Dosah nablízko a pohyb beze změny.

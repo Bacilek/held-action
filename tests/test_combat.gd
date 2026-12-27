@@ -290,3 +290,10 @@ func test_no_lean_in_the_middle_of_a_wall() -> void:
 		grid.add_wall(Vector2i(x, 4))
 	assert_eq(LineOfSight.check(grid, Vector2i(3, 5), Vector2i(3, 1)).cover, LineOfSight.Cover.TOTAL)
 
+
+func test_corpse_does_not_block_movement() -> void:
+	_enemy.hp = 0
+	_enemy.dead = true
+	assert_null(_state.unit_at(_enemy.cell))
+	assert_eq(_state.enter_cost(_hero, _enemy.cell), 1)
+

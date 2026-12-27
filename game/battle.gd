@@ -2,12 +2,10 @@ extends Node3D
 ## Zobrazuje BattleState a posílá do něj příkazy. Pravidla jsou v core/.
 ## `-- --capture <soubor.png>` uloží snímek a skončí.
 
-const STEP_SECONDS: float = 0.22
+const STEP_SECONDS: float = 0.17
 ## Pauza před každým krokem AI, ať jde sledovat, co dělá.
 const AI_DELAY: float = 0.6
-## Od začátku animace do doteku zbraně / vypuštění střely.
-const MELEE_CONTACT: float = 0.45
-const RELEASE: float = 0.4
+## Rychlost letu střel.
 const FLIGHT_PER_CELL: float = 0.08
 ## Výška, ve které letí střely.
 const CHEST := Vector3(0, 0.8, 0)
@@ -212,12 +210,18 @@ func _animate_move() -> void:
 	if reached >= 0:
 		var walker := _unit_nodes[_moving.id] as UnitView
 		walker.walk(true)
+		# Jeden plynulý běh: rozběh na prvním poli, doběh na posledním.
+		var tween: Tween = create_tween()
 		for i: int in reached + 1:
 			var to: Vector3 = _to_world(_path_left[i])
-			walker.face(to)
-			var tween: Tween = create_tween()
-			tween.tween_property(walker, "position", to, STEP_SECONDS)
-			await tween.finished
+			var before: Vector3 = walker.position if i == 0 else _to_world(_path_left[i - 1])
+			tween.tween_callback(walker.face.bind(to + (to - before)))
+			var step: PropertyTweener = tween.tween_property(walker, "position", to, STEP_SECONDS)
+			if i == 0 and reached > 0:
+				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			elif i == reached:
+				step.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await tween.finished
 		walker.walk(false)
 		_path_left = _path_left.slice(reached + 1)
 	var node: Node3D = _unit_nodes[_moving.id]
@@ -561,42 +565,56 @@ func _play_attack(actor: UnitView, event: Dictionary) -> void:
 	var target := _unit_nodes[unit.id] as UnitView
 	var from: Vector3 = actor.position + CHEST
 	var to: Vector3 = _to_world(unit.cell) + CHEST
-	actor.attack(to - CHEST, event["ranged"])
+	var finisher: bool = event["hit"] and (unit.dead or unit.is_down())
+	var release: float = actor.attack(to - CHEST, event["ranged"], finisher)
 	target.face(actor.position)
-	var impact: float = MELEE_CONTACT
+	target.hit_from(actor.position)
+	var impact: float = release
 	var color: Color = Effects.color_of(event["damage_type"])
 	if event["ranged"]:
-		var flight: float = 0.15 + FLIGHT_PER_CELL * from.distance_to(to)
-		# Zbraně střílí šípy bez ohledu na druh poškození.
+		var flight: float = 0.12 + FLIGHT_PER_CELL * from.distance_to(to)
 		var end: Vector3 = to if event["hit"] else to + Vector3(0.35, 0.45, 0.35)
-		Effects.projectile(self, from, end, color, RELEASE, flight)
-		impact = RELEASE + flight
+		if color != Effects.ARROW_COLOR:
+			Effects.charge(self, from + (to - from).normalized() * 0.4, color, release)
+		Effects.projectile(self, from, end, color, release, flight)
+		impact = release + flight
 		if event["hit"] and color != Effects.ARROW_COLOR:
-			Effects.burst(self, to, color, 0.55, impact)
+			Effects.burst(self, to, color, 0.7, impact)
+	else:
+		Effects.sparks(self, actor.position + Vector3(0, 0.1, 0), Color("#8d8791"), 8,
+			release - 0.05)
+	if event["hit"]:
+		Effects.sparks(self, to, Color("#ffd9a0") if color == Effects.ARROW_COLOR else color,
+			24 if finisher else 12, impact)
 	_show_result(target, unit, impact, not event["hit"])
 
 
 func _play_cast(actor: UnitView, event: Dictionary) -> void:
 	var centre: Vector3 = _to_world(event["cell"]) + CHEST
-	actor.cast(centre - CHEST)
+	var release: float = actor.cast(centre - CHEST)
 	var from: Vector3 = actor.position + CHEST
 	var color: Color = Effects.color_of(event["damage_type"])
-	var impact: float = RELEASE
+	Effects.charge(self, from + Vector3(0, 0.55, 0), color, release)
+	var impact: float = release
 	if event["spell_kind"] == SpellData.Kind.AREA_SAVE:
-		impact += 0.35
-		Effects.projectile(self, from, centre, color, RELEASE, 0.35)
-		Effects.burst(self, centre, color, 2.2, impact)
+		impact += 0.4
+		Effects.projectile(self, from, centre, color, release, 0.4)
+		Effects.burst(self, centre, color, 2.4, impact)
+		Effects.sparks(self, centre, color, 60, impact)
 	for unit: Unit in _state.units.values():
 		var view := _unit_nodes[unit.id] as UnitView
 		if unit.hp == view.shown_hp():
 			continue
 		var at: float = impact
+		view.hit_from(centre - CHEST if event["spell_kind"] == SpellData.Kind.AREA_SAVE
+			else actor.position)
 		if event["spell_kind"] != SpellData.Kind.AREA_SAVE and view != actor:
 			var tint: Color = Effects.HEAL_COLOR if unit.hp > view.shown_hp() else color
-			var flight: float = 0.15 + FLIGHT_PER_CELL * from.distance_to(view.position)
-			Effects.projectile(self, from, view.position + CHEST, tint, RELEASE, flight)
-			at = RELEASE + flight
-			Effects.burst(self, view.position + CHEST, tint, 0.5, at)
+			var flight: float = 0.12 + FLIGHT_PER_CELL * from.distance_to(view.position)
+			Effects.projectile(self, from, view.position + CHEST, tint, release, flight)
+			at = release + flight
+			Effects.burst(self, view.position + CHEST, tint, 0.6, at)
+			Effects.sparks(self, view.position + CHEST, tint, 16, at)
 		_show_result(view, unit, at, false)
 
 

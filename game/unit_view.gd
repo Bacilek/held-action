@@ -5,19 +5,34 @@ extends Node3D
 
 const DIR: String = "res://assets/kaykit/characters/"
 const SCALE: float = 0.62
+const SLICE: Array = ["1H_Melee_Attack_Slice_Diagonal", 0.4]
+const BACKHAND: Array = ["1H_Melee_Attack_Slice_Horizontal", 0.3]
+const CHOP: Array = ["1H_Melee_Attack_Chop", 0.55]
+const STAB: Array = ["1H_Melee_Attack_Stab", 0.45]
+const SPIN: Array = ["2H_Melee_Attack_Spin", 1.15]
+## Nápřah trvá nejvýš tolik sekund (dlouhé animace se zrychlí), sek je prudký
+## a zbraň v cíli na chvíli zamrzne.
+const WINDUP_MAX: float = 0.34
+const WINDUP_SPEED: float = 0.85
+const STRIKE_SPEED: float = 2.2
+const STRIKE_PART: float = 0.14
+const HIT_STOP: float = 0.09
+const MODEL_Y: float = 0.08
 const TEAM_COLORS: Array[Color] = [Color("#3d7bc4"), Color("#b4383a")]
 ## melee/ranged: doplňky modelu vidět při daném druhu útoku.
+## swings: [animace, čas doteku v ní] se střídají; finisher je rána, která skolí.
 const LOOKS: Dictionary = {
 	"Fighter": {"model": "Knight", "melee": ["1H_Sword", "Round_Shield", "Knight_Helmet", "Knight_Cape"],
-		"attack": "1H_Melee_Attack_Chop"},
+		"swings": [SLICE, BACKHAND, CHOP], "finisher": SPIN},
 	"Rogue": {"model": "Rogue_Hooded", "melee": ["Knife", "Rogue_Cape"],
-		"ranged": ["1H_Crossbow", "Rogue_Cape"], "attack": "1H_Melee_Attack_Stab", "size": 0.82},
-	"Cleric": {"model": "dwarf_cleric", "attack": "1H_Melee_Attack_Chop"},
+		"ranged": ["1H_Crossbow", "Rogue_Cape"], "swings": [STAB, SLICE], "finisher": BACKHAND, "size": 0.82},
+	"Cleric": {"model": "dwarf_cleric", "swings": [CHOP, SLICE], "finisher": SPIN},
 	"Wizard": {"model": "Mage", "melee": ["2H_Staff", "Mage_Hat", "Mage_Cape"],
-		"attack": "1H_Melee_Attack_Stab"},
-	"Skeleton": {"model": "Skeleton_Minion", "attack": "1H_Melee_Attack_Slice_Diagonal",
+		"swings": [STAB, SLICE]},
+	"Skeleton": {"model": "Skeleton_Minion", "swings": [SLICE, BACKHAND],
+		"idle": "Idle_Combat", "death": "Death_C_Skeletons",
 		"held": {"melee": ["Skeleton_Blade", "Skeleton_Shield_Small_A"], "ranged": ["Skeleton_Crossbow"]}},
-	"Wight": {"model": "wight", "attack": "1H_Melee_Attack_Chop", "size": 1.12},
+	"Wight": {"model": "wight", "swings": [CHOP, BACKHAND], "finisher": SPIN, "size": 1.12},
 }
 
 var label: Label3D
@@ -34,13 +49,21 @@ var _dead: bool = false
 ## Kolik sekund ještě zbývá, než doletí útok; do té doby figurka ukazuje starý stav.
 var _hold: float = 0.0
 var _pending: Array = []
+var _disc: MeshInstance3D
+var _base_scale: Vector3
+var _yaw: float = 0.0
+var _swing: int = 0
+var _motion: Tween
+## Odkud přišel poslední úder, ať cíl odletí správným směrem.
+var _hit_from: Vector3
 
 
 func setup(unit: Unit) -> void:
 	_hp = unit.hp
 	_down = unit.is_down()
 	_dead = unit.dead
-	_add_disc(TEAM_COLORS[unit.team])
+	_disc = _add_disc(TEAM_COLORS[unit.team])
+	_hit_from = position
 	_look = LOOKS.get(unit.display_name.get_slice(" ", 0), {})
 	if _look.is_empty():
 		var capsule := CapsuleMesh.new()
@@ -53,27 +76,31 @@ func setup(unit: Unit) -> void:
 	else:
 		_model = load(DIR + _look["model"] + ".glb").instantiate()
 		_model.scale *= SCALE * float(_look.get("size", 1.0))
-		_model.position.y = 0.08
+		_model.position.y = MODEL_Y
+		_base_scale = _model.scale
 		# Modely koukají k +Z, hrdinové začínají čelem doprava, nepřátelé doleva.
-		_model.rotation.y = PI / 2.0 if unit.team == 0 else -PI / 2.0
+		_yaw = PI / 2.0 if unit.team == 0 else -PI / 2.0
+		_model.rotation.y = _yaw
 		add_child(_model)
 		_equip_skeleton()
 		_show_weapon(false)
 		var players: Array[Node] = _model.find_children("*", "AnimationPlayer", true, false)
 		if not players.is_empty():
 			_player = players[0] as AnimationPlayer
-			for anim: String in ["Idle", "Walking_A", "Lie_Idle"]:
-				_player.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
+			for anim: String in ["Idle", _idle(), "Running_A", "Lie_Idle"]:
+				if _player.has_animation(anim):
+					_player.get_animation(anim).loop_mode = Animation.LOOP_LINEAR
 	label = _add_label(1.8, 0.0065, 36)
 	odds = _add_label(2.35, 0.006, 48)
 	odds.no_depth_test = true
 	odds.outline_size = 14
 	if _dead:
-		visible = false
+		_become_corpse()
+		_play("Lie_Idle")
 	elif _down or unit.prone:
 		_play("Lie_Idle")
 	else:
-		_play("Idle")
+		_play(_idle())
 		# Ať se všichni nehýbou stejně.
 		if _player != null:
 			_player.seek(fposmod(unit.id * 0.37, 1.0), true)
@@ -89,6 +116,8 @@ func shown_hp() -> int:
 
 
 func _process(delta: float) -> void:
+	if _model != null:
+		_model.rotation.y = lerp_angle(_model.rotation.y, _yaw, 1.0 - exp(-20.0 * delta))
 	if _hold <= 0.0:
 		return
 	_hold -= delta
@@ -113,58 +142,145 @@ func _apply(state: Array) -> void:
 	var dead: bool = state[4]
 	label.text = "%s\n%d/%d" % [state[0], hp, state[2]]
 	if dead and not _dead:
-		_play("Death_A")
-		_hide_later()
+		if not _down:
+			_flinch(1.6)
+			_play(_look.get("death", "Death_A"), "", 1.3)
+		_become_corpse()
 	elif lying and not _down:
-		_play("Death_A")
+		_flinch(1.3)
+		_play("Death_A", "", 1.3)
 	elif not lying and _down:
-		_play("Lie_StandUp", "Idle")
+		_play("Lie_StandUp", _idle(), 1.4)
 	elif hp < _hp and not lying:
-		_play("Hit_A", "Idle")
+		_flinch(1.0)
+		_play("Hit_A", _idle(), 1.3)
 	_hp = hp
 	_down = lying
 	_dead = dead
 
 
+## Mrtvý zůstává ležet jako součást terénu, bez textů a podstavce.
+func _become_corpse() -> void:
+	label.visible = false
+	odds.visible = false
+	_disc.visible = false
+
+
 func face(target: Vector3) -> void:
-	if _model != null:
-		var to: Vector3 = target - position
-		if Vector2(to.x, to.z).length() > 0.01:
-			_model.rotation.y = atan2(to.x, to.z)
+	var to: Vector3 = target - position
+	if not _dead and Vector2(to.x, to.z).length() > 0.01:
+		_yaw = atan2(to.x, to.z)
 
 
 func walk(walking: bool) -> void:
 	if not _down:
-		_play("Walking_A" if walking else "Idle")
+		_play("Running_A" if walking else _idle(), "", 1.15)
 
 
-func attack(target: Vector3, ranged: bool) -> void:
+## Spustí útok a vrátí, za kolik sekund zbraň zasáhne (u střelby kdy vyletí šíp).
+func attack(target: Vector3, ranged: bool, finisher: bool) -> float:
 	face(target)
 	_show_weapon(ranged)
+	var forward: Vector3 = (target - position).normalized()
 	if ranged:
-		_play("Spellcast_Shoot" if _look.get("model", "") in ["Mage", "dwarf_cleric"]
-			else "1H_Ranged_Shoot", "Idle")
-	else:
-		_play(_look.get("attack", ""), "Idle")
+		if _look.get("model", "") in ["Mage", "dwarf_cleric"]:
+			return cast(target)
+		_play("1H_Ranged_Shoot", _idle(), 1.4)
+		# Zpětný ráz ve chvíli výstřelu.
+		_move_model([[Vector3.ZERO, 0.35], [-forward * 0.18, 0.06], [Vector3.ZERO, 0.25]])
+		return 0.36
+	var swings: Array = _look.get("swings", [SLICE])
+	var swing: Array = swings[_swing % swings.size()]
+	_swing += 1
+	if finisher:
+		swing = _look.get("finisher", swing)
+	var contact: float = swing[1]
+	var lead: float = maxf(contact - STRIKE_PART, 0.0)
+	var windup: float = minf(lead / WINDUP_SPEED, WINDUP_MAX)
+	var windup_speed: float = lead / windup if windup > 0.0 else 1.0
+	var strike: float = minf(contact, STRIKE_PART) / STRIKE_SPEED
+	_play(swing[0], _idle(), windup_speed)
+	if _player != null:
+		var speed: Tween = create_tween()
+		speed.tween_interval(windup)
+		speed.tween_callback(_player.set_speed_scale.bind(STRIKE_SPEED))
+		speed.tween_interval(strike)
+		speed.tween_callback(_player.set_speed_scale.bind(0.05))
+		speed.tween_interval(HIT_STOP)
+		speed.tween_callback(_player.set_speed_scale.bind(1.35))
+	# Nápřah dozadu, výpad s hopnutím a návrat.
+	_move_model([[-forward * 0.14, windup], [forward * 0.42 + Vector3.UP * 0.14, strike],
+		[forward * 0.45, HIT_STOP], [Vector3.ZERO, 0.28]])
+	return windup + strike
 
 
-func cast(target: Vector3) -> void:
+## Nabije a sešle; vrátí, za kolik sekund kouzlo vyletí.
+func cast(target: Vector3) -> float:
 	face(target)
-	_play("Spellcast_Shoot", "Idle")
+	var forward: Vector3 = (target - position).normalized()
+	_play("Spellcast_Raise", "", 1.2)
+	var chain: Tween = create_tween()
+	chain.tween_interval(0.42)
+	chain.tween_callback(_play.bind("Spellcast_Shoot", _idle(), 1.6))
+	_move_model([[Vector3.UP * 0.12, 0.42], [forward * 0.2, 0.1], [-forward * 0.12, 0.08],
+		[Vector3.ZERO, 0.22]])
+	return 0.55
 
 
-func _play(anim: String, then: String = "") -> void:
+## Nastaví, odkud přiletí příští zásah.
+func hit_from(from: Vector3) -> void:
+	_hit_from = from
+
+
+## Odhození, zploštění a bílý záblesk.
+func _flinch(strength: float) -> void:
+	if _model == null:
+		return
+	var away: Vector3 = position - _hit_from
+	away.y = 0.0
+	_move_model([[away.normalized() * 0.28 * strength, 0.07], [Vector3.ZERO, 0.26]])
+	var squash: Tween = create_tween()
+	squash.tween_property(_model, "scale", _base_scale * Vector3(1.18, 0.82, 1.18), 0.06)
+	squash.tween_property(_model, "scale", _base_scale * Vector3(0.93, 1.1, 0.93), 0.08)
+	squash.tween_property(_model, "scale", _base_scale, 0.1)
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	white.albedo_color = Color(1, 1, 1, 0.85)
+	var meshes: Array[Node] = _model.find_children("*", "MeshInstance3D", true, false)
+	for mesh: MeshInstance3D in meshes:
+		mesh.material_overlay = white
+	var fade: Tween = create_tween()
+	fade.tween_property(white, "albedo_color:a", 0.0, 0.22)
+	fade.tween_callback(func() -> void:
+		for mesh: MeshInstance3D in meshes:
+			mesh.material_overlay = null)
+
+
+## Posun modelu po krocích [odchylka od místa, sekundy].
+func _move_model(steps: Array) -> void:
+	if _model == null:
+		return
+	if _motion != null:
+		_motion.kill()
+	_motion = create_tween()
+	for step: Array in steps:
+		_motion.tween_property(_model, "position", Vector3.UP * MODEL_Y + step[0], step[1]) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _idle() -> String:
+	return _look.get("idle", "Idle")
+
+
+func _play(anim: String, then: String = "", speed: float = 1.0) -> void:
 	if _player == null or not _player.has_animation(anim):
 		return
-	_player.play(anim, 0.15)
+	_player.speed_scale = speed
+	_player.play(anim, 0.1)
 	_player.clear_queue()
 	if not then.is_empty():
 		_player.queue(then)
-
-
-func _hide_later() -> void:
-	await get_tree().create_timer(1.8).timeout
-	visible = false
 
 
 func _show_weapon(ranged: bool) -> void:
@@ -193,7 +309,7 @@ func _equip_skeleton() -> void:
 		_held[pair[1]] = item
 
 
-func _add_disc(color: Color) -> void:
+func _add_disc(color: Color) -> MeshInstance3D:
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.4
 	disc.bottom_radius = 0.43
@@ -205,6 +321,7 @@ func _add_disc(color: Color) -> void:
 	instance.mesh = disc
 	instance.position.y = 0.05
 	add_child(instance)
+	return instance
 
 
 func _add_label(height: float, pixel: float, font: int) -> Label3D:
